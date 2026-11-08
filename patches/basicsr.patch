@@ -1,0 +1,37 @@
+diff --git a/requirements.txt b/requirements.txt
+index 82437c2..bab09d6 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -8,7 +8,6 @@ pyyaml
+ requests
+ scikit-image
+ scipy
+-tb-nightly
+ torch>=1.7
+ torchvision
+ tqdm
+diff --git a/setup.py b/setup.py
+index bc228e4..0cb02a0 100644
+--- a/setup.py
++++ b/setup.py
+@@ -74,9 +74,10 @@ version_info = ({})
+ 
+ 
+ def get_version():
++    ns = {}
+     with open(version_file, 'r') as f:
+-        exec(compile(f.read(), version_file, 'exec'))
+-    return locals()['__version__']
++        exec(compile(f.read(), version_file, 'exec'), ns)
++    return ns['__version__']
+ 
+ 
+ def make_cuda_ext(name, module, sources, sources_cuda=None):
+@@ -165,7 +166,6 @@ if __name__ == '__main__':
+             'Programming Language :: Python :: 3.8',
+         ],
+         license='Apache License 2.0',
+-        setup_requires=['cython', 'numpy', 'torch'],
+         install_requires=get_requirements(),
+         ext_modules=ext_modules,
+         zip_safe=False,

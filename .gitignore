@@ -1,0 +1,27 @@
+# Media fayllar (rasm, video, ovoz)
+*.mp4
+*.avi
+*.mov
+*.mp3
+*.wav
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Python muhiti va model fayllari
+.venv/
+__pycache__/
+gfpgan_weights/
+*.pth
+*.pth.tar
+*.safetensors
+
+# Uchinchi tomon klonlari — bizning o'zgarishlarimiz patches/ ichida
+wav2lip/
+basicsr_src/
+sadtalker/
+dl_checkpoints.sh
+
+# Mahalliy sozlamalar
+.claude/

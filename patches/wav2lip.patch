@@ -1,0 +1,59 @@
+diff --git a/audio.py b/audio.py
+index 32b20c4..32ab5fa 100644
+--- a/audio.py
++++ b/audio.py
+@@ -97,7 +97,7 @@ def _linear_to_mel(spectogram):
+ 
+ def _build_mel_basis():
+     assert hp.fmax <= hp.sample_rate // 2
+-    return librosa.filters.mel(hp.sample_rate, hp.n_fft, n_mels=hp.num_mels,
++    return librosa.filters.mel(sr=hp.sample_rate, n_fft=hp.n_fft, n_mels=hp.num_mels,
+                                fmin=hp.fmin, fmax=hp.fmax)
+ 
+ def _amp_to_db(x):
+diff --git a/inference.py b/inference.py
+index 9069252..6a6e789 100644
+--- a/inference.py
++++ b/inference.py
+@@ -53,7 +53,7 @@ parser.add_argument('--nosmooth', default=False, action='store_true',
+ args = parser.parse_args()
+ args.img_size = 96
+ 
+-if os.path.isfile(args.face) and args.face.split('.')[1] in ['jpg', 'png', 'jpeg']:
++if os.path.isfile(args.face) and os.path.splitext(args.face)[1][1:].lower() in ['jpg', 'png', 'jpeg']:
+ 	args.static = True
+ 
+ def get_smoothened_boxes(boxes, T):
+@@ -159,10 +159,10 @@ print('Using {} for inference.'.format(device))
+ 
+ def _load(checkpoint_path):
+ 	if device == 'cuda':
+-		checkpoint = torch.load(checkpoint_path)
++		checkpoint = torch.load(checkpoint_path, weights_only=False)
+ 	else:
+ 		checkpoint = torch.load(checkpoint_path,
+-								map_location=lambda storage, loc: storage)
++								map_location=lambda storage, loc: storage, weights_only=False)
+ 	return checkpoint
+ 
+ def load_model(path):
+@@ -182,7 +182,7 @@ def main():
+ 	if not os.path.isfile(args.face):
+ 		raise ValueError('--face argument must be a valid path to video/image file')
+ 
+-	elif args.face.split('.')[1] in ['jpg', 'png', 'jpeg']:
++	elif os.path.splitext(args.face)[1][1:].lower() in ['jpg', 'png', 'jpeg']:
+ 		full_frames = [cv2.imread(args.face)]
+ 		fps = args.fps
+ 
+@@ -273,8 +273,8 @@ def main():
+ 
+ 	out.release()
+ 
+-	command = 'ffmpeg -y -i {} -i {} -strict -2 -q:v 1 {}'.format(args.audio, 'temp/result.avi', args.outfile)
+-	subprocess.call(command, shell=platform.system() != 'Windows')
++	command = 'ffmpeg -y -i {} -i {} -vf unsharp=5:5:0.6:3:3:0.3 -c:v libx264 -crf 15 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k {}'.format(args.audio, 'temp/result.avi', args.outfile)
++	subprocess.call(command, shell=True)
+ 
+ if __name__ == '__main__':
+ 	main()
