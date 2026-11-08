@@ -1,0 +1,55 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {"aytii": "IT", "ey'ay": "AI"},
+  "scenes": [
+    {
+      "from": "Salom",
+      "layout": "full",
+      "items": [
+        {"type": "name_card", "at": "Sardor", "title": "Sardor", "subtitle": "dasturchi", "type_at": "dasturchiman"}
+      ]
+    },
+    {
+      "from": "Ushbu",
+      "layout": "split",
+      "items": [
+        {
+          "type": "terminal",
+          "title": "kanal.txt",
+          "command": "cat kanal.txt",
+          "lines": [
+            {"at": "kundalik", "text": "kundalik ish jarayonlari"},
+            {"at": "muammolar", "text": "duch keladigan muammolar"},
+            {"at": "yechimlari", "text": "va ularning yechimlari"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Shuningdek",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Shuningdek", "text": "IT va AI dunyosi"},
+        {
+          "type": "pills",
+          "pills": [
+            {"at": "aytii", "text": "IT"},
+            {"at": "intellekt", "text": "AI"},
+            {"at": "yangiliklar", "text": "yangiliklar"},
+            {"at": "vositalar", "text": "vositalar"},
+            {"at": "trendlarni", "text": "trendlar"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Agar",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "obuna", "text": "obuna bo'ling", "click_at": "birga",
+         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+      ]
+    }
+  ]
+}

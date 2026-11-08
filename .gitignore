@@ -21,7 +21,13 @@ gfpgan_weights/
 wav2lip/
 basicsr_src/
 sadtalker/
+liveportrait/
+lp_out/
 dl_checkpoints.sh
+
+# Ish jarayoni loglari va LivePortrait keshlari
+*.log
+*.pkl
 
 # Mahalliy sozlamalar
 .claude/

@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""Gapiruvchi video ustiga mazmunga mos animatsiyalar qo'yib, vertikal (9:16) video yig'ish.
+
+Kirish:
+- gapiruvchi video (Wav2Lip/GFPGAN natijasi, oq fonli portret);
+- so'z vaqtlari (make_voice.py natijasi);
+- ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
+
+Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
+Grafikalar: name_card, terminal, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+"""
+
+import argparse
+import json
+import math
+import re
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from blend_mouth import ffmpeg_writer
+
+FONTS = Path("C:/Windows/Fonts")
+FPS = 25
+LEAD = 0.15  # sahna so'zdan biroz oldin almashadi
+TRANS = 0.45  # sahnalar orasidagi kamera o'tishi (s)
+
+# Asl kadrdagi (900x1200) yuz markazi atrofidagi nuqta — kadr ko'rinishlari shunga nisbatan
+FACE_X, FACE_Y = 450, 540
+
+
+def font(name: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONTS / name), size)
+
+
+def hex_rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def norm(w: str) -> str:
+    return re.sub(r"[^\w]", "", w.lower().replace("'", "").replace("’", ""))
+
+
+# ---------------- vaqt yordamchilari ----------------
+
+def ease_out(x: float) -> float:
+    x = min(max(x, 0.0), 1.0)
+    return 1 - (1 - x) ** 3
+
+
+def ease_in_out(x: float) -> float:
+    x = min(max(x, 0.0), 1.0)
+    return 3 * x * x - 2 * x * x * x
+
+
+def ease_back(x: float) -> float:
+    """Sakrab chiqish (biroz kattalashib, keyin joyiga tushadi)."""
+    x = min(max(x, 0.0), 1.0)
+    c1 = 1.70158
+    return 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2
+
+
+class Timeline:
+    def __init__(self, words: list[dict]):
+        self.words = words
+
+    def find(self, word: str, after: float = -1.0) -> float:
+        key = norm(word)
+        for w in self.words:
+            if w["start"] >= after - 1e-6 and norm(w["word"]) == key:
+                return w["start"]
+        raise SystemExit(f"Ssenariydagi so'z matnda topilmadi: '{word}'")
+
+
+# ---------------- kadr ko'rinishlari ----------------
+
+def place(frame: np.ndarray, size, scale: float, src_pt, dst_pt, bg) -> np.ndarray:
+    """Asl kadrni masshtablab, src_pt nuqtasini kanvasdagi dst_pt ga qo'yish."""
+    W, H = size
+    M = np.float32([[scale, 0, dst_pt[0] - src_pt[0] * scale], [0, scale, dst_pt[1] - src_pt[1] * scale]])
+    return cv2.warpAffine(frame, M, (W, H), flags=cv2.INTER_CUBIC,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=bg)
+
+
+R_OPEN = 2400  # doira shu radiusdan katta bo'lsa — kesilmaydi (butun kadr)
+
+
+def layout_params(name: str, frame_shape, size, k: float) -> np.ndarray:
+    """Kadr ko'rinishi = kamera: [masshtab, src_x, src_y, dst_x, dst_y, doira_radiusi].
+
+    Hammasi bitta ko'rinishda bo'lgani uchun sahnalar orasida qiymatlarni silliq o'tkazish mumkin
+    (zoom, siljish, doiraning kichrayishi) — ikki kadrni ustma-ust qo'yish shart emas.
+    k — sahna ichidagi sekin zoom uchun 0..1.
+    """
+    W, H = size
+    fh, fw = frame_shape[:2]
+    zoom = 1 + 0.04 * k
+    if name == "full":
+        return np.array([1.75 * zoom, FACE_X, FACE_Y + 20, W / 2, H * 0.46, R_OPEN])
+    if name == "split":
+        return np.array([W / fw * zoom, fw / 2, fh, W / 2, H, R_OPEN])
+    if name == "circle":
+        return np.array([300 / 330 * zoom, FACE_X, FACE_Y - 10, W / 2, H * 0.45, 300])
+    raise SystemExit(f"Noma'lum kadr ko'rinishi: {name}")
+
+
+def render_camera(frame: np.ndarray, size, bg, accent, cam: np.ndarray) -> np.ndarray:
+    W, H = size
+    s, sx, sy, dx, dy, r = cam
+    img = place(frame, size, s, (sx, sy), (dx, dy), bg)
+    if r >= R_OPEN - 1:
+        return img
+    cx, cy = int(W / 2), int(H * 0.45)
+    mask = np.zeros((H, W), np.uint8)
+    cv2.circle(mask, (cx, cy), int(r), 255, -1, cv2.LINE_AA)
+    m = (mask.astype(np.float32) / 255)[..., None]
+    canvas = np.full((H, W, 3), bg, np.uint8)
+    img = (img * m + canvas * (1 - m)).astype(np.uint8)
+    ring_a = min(max((700 - r) / 400, 0), 1)  # halqa doira kichrayganda paydo bo'ladi
+    if ring_a > 0:
+        ring = img.copy()
+        cv2.circle(ring, (cx, cy), int(r) + 4, accent[::-1], 10, cv2.LINE_AA)
+        img = cv2.addWeighted(ring, ring_a, img, 1 - ring_a, 0)
+    return img
+
+
+# ---------------- grafikalar (PIL, RGBA qatlam) ----------------
+
+def paste_scaled(layer: Image.Image, img: Image.Image, center, scale: float, alpha: float = 1.0) -> None:
+    if scale <= 0.01 or alpha <= 0.01:
+        return
+    w, h = img.size
+    im = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.LANCZOS)
+    if alpha < 1:
+        a = im.getchannel("A").point(lambda v: int(v * alpha))
+        im.putalpha(a)
+    layer.alpha_composite(im, (int(center[0] - im.width / 2), int(center[1] - im.height / 2)))
+
+
+def rounded_box(w: int, h: int, fill, radius: int = 28, outline=None, width: int = 0) -> Image.Image:
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=fill, outline=outline, width=width)
+    return im
+
+
+class Graphics:
+    def __init__(self, accent):
+        self.accent = accent
+        self.f_title = font("segoeuib.ttf", 64)
+        self.f_mono = font("consola.ttf", 40)
+        self.f_mono_b = font("consolab.ttf", 40)
+        self.f_small = font("segoeui.ttf", 30)
+        self.f_pill = font("segoeuib.ttf", 50)
+        self.f_head = font("segoeuib.ttf", 76)
+        self.f_cta = font("georgiaz.ttf", 110)
+        self.f_btn = font("segoeuib.ttf", 46)
+        self.f_sym = font("seguisym.ttf", 40)
+        self.f_sub = font("segoeuib.ttf", 70)
+
+    # --- ism kartochkasi ---
+    def name_card(self, layer, t, it, tl):
+        t0 = tl.find(it["at"])
+        if t < t0:
+            return
+        typed_t0 = tl.find(it.get("type_at", it["at"]))
+        p = ease_out((t - t0) / 0.4)
+        sub = "> " + it["subtitle"][: max(0, int((t - typed_t0) * 22))]
+        cursor = "_" if int(t * 2.5) % 2 == 0 else " "
+        card = rounded_box(560, 190, (255, 255, 255, 235), 26, (0, 0, 0, 30), 2)
+        d = ImageDraw.Draw(card)
+        d.rectangle((0, 30, 8, 160), fill=self.accent)
+        d.text((40, 22), it["title"], font=self.f_title, fill=(25, 25, 30))
+        d.text((42, 112), sub + cursor, font=self.f_mono_b, fill=self.accent)
+        x = -300 + (60 + 280 + 300) * p
+        layer.alpha_composite(card, (int(x - 280), 1330))
+
+    # --- terminal oynasi ---
+    def terminal(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        W, H = 940, 400
+        box = rounded_box(W, H, (30, 31, 46, 245), 26)
+        d = ImageDraw.Draw(box)
+        for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+            d.ellipse((30 + i * 44, 26, 30 + i * 44 + 24, 50), fill=c)
+        d.text((W / 2, 38), it.get("title", "bash"), font=self.f_small, fill=(150, 152, 170), anchor="mm")
+        y = 92
+        cmd = it["command"][: max(0, int((t - scene_t0 - 0.3) * 20))]
+        d.text((34, y), "$", font=self.f_mono_b, fill=self.accent)
+        d.text((74, y), cmd, font=self.f_mono, fill=(235, 235, 245))
+        last_x, last_y = 74 + d.textlength(cmd, font=self.f_mono), y
+        for ln in it["lines"]:
+            lt = tl.find(ln["at"], scene_t0 - 1)
+            if t < lt:
+                break
+            y += 68
+            shown = ln["text"][: max(0, int((t - lt) * 40))]
+            d.text((34, y - 2), "✓", font=self.f_sym, fill=(80, 220, 120))
+            d.text((84, y), shown, font=self.f_mono, fill=(235, 235, 245))
+            last_x, last_y = 84 + d.textlength(shown, font=self.f_mono), y
+        if int(t * 2.5) % 2 == 0:
+            d.rectangle((last_x + 6, last_y + 4, last_x + 28, last_y + 44), fill=(235, 235, 245))
+        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
+    # --- sarlavha ---
+    def title(self, layer, t, it, tl, scene_t0):
+        t0 = max(tl.find(it["at"], scene_t0 - 1), scene_t0)
+        if t < t0:
+            return
+        im = Image.new("RGBA", (1000, 120), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((500, 60), it["text"], font=self.f_head, fill=(25, 25, 30), anchor="mm")
+        paste_scaled(layer, im, (540, 210), ease_back((t - t0) / 0.4), ease_out((t - t0) / 0.2))
+
+    # --- yorliqlar (doira atrofida) ---
+    PILL_POS = [(230, 470), (850, 540), (210, 1190), (870, 1120), (540, 1330)]
+
+    def pills(self, layer, t, it, tl, scene_t0):
+        for (x, y), pl in zip(self.PILL_POS, it["pills"]):
+            t0 = tl.find(pl["at"], scene_t0 - 1)
+            if t < t0:
+                continue
+            tw = int(ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(pl["text"], font=self.f_pill))
+            im = rounded_box(tw + 70, 96, (*self.accent, 255), 48)
+            ImageDraw.Draw(im).text(((tw + 70) / 2, 46), pl["text"], font=self.f_pill, fill=(255, 255, 255), anchor="mm")
+            paste_scaled(layer, im, (x, y), ease_back((t - t0) / 0.35), ease_out((t - t0) / 0.15))
+
+    # --- obuna chaqirig'i ---
+    def cta(self, layer, t, it, tl, scene_t0):
+        t0 = tl.find(it["at"], scene_t0 - 1)
+        if t < t0:
+            return
+        txt = Image.new("RGBA", (1060, 170), (0, 0, 0, 0))
+        ImageDraw.Draw(txt).text((530, 85), it["text"], font=self.f_cta, fill=(255, 255, 255), anchor="mm",
+                                 stroke_width=5, stroke_fill=(30, 30, 35))
+        paste_scaled(layer, txt, (540, 1410), ease_back((t - t0) / 0.45), ease_out((t - t0) / 0.2))
+
+        tc = tl.find(it["click_at"], t0)
+        clicked = t >= tc
+        label = it["done"] if clicked else it["button"]
+        fill = (90, 90, 95, 255) if clicked else (230, 33, 23, 255)
+        tw = int(ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(label, font=self.f_btn))
+        bw = tw + 150
+        btn = rounded_box(bw, 110, fill, 55)
+        d = ImageDraw.Draw(btn)
+        if clicked:
+            draw_check(d, (48, 55), 20, (255, 255, 255))
+        else:
+            shake = 6 * math.sin(t * 40) if t0 + 0.4 < t < tc else 0  # bosilguncha qo'ng'iroq silkinadi
+            draw_bell(d, (54 + shake, 55), 22, (255, 255, 255))
+        d.text((bw / 2 + 28, 53), label, font=self.f_btn, fill=(255, 255, 255), anchor="mm")
+        press = 1 - 0.08 * math.sin(math.pi * min(max((t - tc) / 0.25, 0), 1)) if clicked else 1
+        bt0 = t0 + 0.3
+        if t >= bt0:
+            paste_scaled(layer, btn, (540, 1545), ease_back((t - bt0) / 0.4) * press, ease_out((t - bt0) / 0.2))
+            if clicked and t < tc + 0.6:  # bosish izi
+                r = int(30 + 90 * (t - tc) / 0.6)
+                ring = Image.new("RGBA", (2 * r + 8, 2 * r + 8), (0, 0, 0, 0))
+                a = int(200 * (1 - (t - tc) / 0.6))
+                ImageDraw.Draw(ring).ellipse((4, 4, 2 * r + 4, 2 * r + 4), outline=(255, 255, 255, a), width=6)
+                layer.alpha_composite(ring, (640 - r, 1555 - r))
+
+    # --- subtitr ---
+    def subtitles(self, layer, t, chunks, replace, on_light: bool):
+        """on_light — fon oq bo'lsa (doira sahnasi) qora matn, aks holda oq matn qora chegarali."""
+        for ch in chunks:
+            if ch["start"] - 0.05 <= t < ch["end"]:
+                break
+        else:
+            return
+        words = [replace.get(norm(w["word"]), w["word"]) for w in ch["words"]]
+        d = ImageDraw.Draw(layer)
+        widths = [d.textlength(w, font=self.f_sub) for w in words]
+        space = d.textlength(" ", font=self.f_sub)
+        x = 540 - (sum(widths) + space * (len(words) - 1)) / 2
+        pop = ease_back((t - ch["start"]) / 0.25)
+        y = 1730 + (1 - pop) * 20
+        # Faqat oxirgi boshlangan so'z rangli (so'zlar vaqti bir-birini qoplashi mumkin)
+        active_i = max((i for i, w in enumerate(ch["words"]) if w["start"] <= t), default=-1)
+        base = (30, 30, 35) if on_light else (255, 255, 255)
+        stroke = dict(stroke_width=0) if on_light else dict(stroke_width=7, stroke_fill=(20, 20, 25))
+        for i, (w, wd) in enumerate(zip(words, widths)):
+            color = self.accent if i == active_i else base
+            d.text((x, y), w, font=self.f_sub, fill=color, anchor="ls", **stroke)
+            x += wd + space
+
+
+def draw_check(d: ImageDraw.ImageDraw, c, s: int, color) -> None:
+    x, y = c
+    d.line([(x - s, y), (x - s * 0.3, y + s * 0.7), (x + s, y - s * 0.8)], fill=color, width=max(3, s // 3), joint="curve")
+
+
+def draw_bell(d: ImageDraw.ImageDraw, c, s: int, color) -> None:
+    x, y = c
+    d.pieslice((x - s * 0.8, y - s, x + s * 0.8, y + s * 0.6), 180, 360, fill=color)
+    d.rectangle((x - s * 0.8, y - s * 0.2, x + s * 0.8, y + s * 0.5), fill=color)
+    d.polygon([(x - s * 1.1, y + s * 0.75), (x - s * 0.8, y + s * 0.3), (x + s * 0.8, y + s * 0.3),
+               (x + s * 1.1, y + s * 0.75)], fill=color)
+    d.ellipse((x - s * 0.25, y + s * 0.75, x + s * 0.25, y + s * 1.15), fill=color)
+
+
+def make_chunks(words: list[dict], max_chars: int = 20, gap: float = 0.35) -> list[dict]:
+    """So'zlarni subtitr bo'laklariga ajratish (pauza yoki uzunlik bo'yicha)."""
+    chunks, cur = [], []
+    for i, w in enumerate(words):
+        if cur and (len(" ".join(x["word"] for x in cur + [w])) > max_chars or w["start"] - cur[-1]["end"] > gap):
+            chunks.append(cur)
+            cur = []
+        cur.append(w)
+    if cur:
+        chunks.append(cur)
+    out = []
+    for i, c in enumerate(chunks):
+        end = c[-1]["end"] + 0.35
+        if i + 1 < len(chunks):
+            end = min(end, chunks[i + 1][0]["start"])
+        out.append({"words": c, "start": c[0]["start"], "end": end})
+    return out
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Gapiruvchi video + mazmunga mos animatsiyalar (9:16)")
+    p.add_argument("--video", required=True, help="Gapiruvchi video (masalan talking_portrait_v4.mp4)")
+    p.add_argument("--words", required=True, help="So'z vaqtlari (make_voice.py)")
+    p.add_argument("--story", required=True, help="Ssenariy JSON")
+    p.add_argument("--audio", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--preview", default="", help="Faqat shu soniyalardagi kadrlarni PNG qilib saqlash, masalan 2,7,15,24")
+    args = p.parse_args()
+
+    story = json.loads(Path(args.story).read_text(encoding="utf-8"))
+    words = json.loads(Path(args.words).read_text(encoding="utf-8"))
+    size = tuple(story.get("size", [1080, 1920]))
+    accent = hex_rgb(story.get("accent", "#FF7A1A"))
+    replace = {norm(k): v for k, v in story.get("replace", {}).items()}
+    tl = Timeline(words)
+    gfx = Graphics(accent)
+    chunks = make_chunks(words)
+
+    cap = cv2.VideoCapture(args.video)
+    frames = []
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        frames.append(f)
+    cap.release()
+    corner = frames[0][:20, :20].reshape(-1, 3).mean(0)
+    bg = tuple(int(v) for v in corner)  # BGR — portret foni bilan bir xil rang
+
+    # Sahna vaqtlari
+    starts, after = [], -1.0
+    for sc in story["scenes"]:
+        s = tl.find(sc["from"], after)
+        starts.append(0.0 if not starts else max(0.0, s - LEAD))
+        after = s
+    duration = max(words[-1]["end"] + 1.0, len(frames) / FPS)
+    ends = starts[1:] + [duration]
+
+    def scene_at(t):
+        for i in range(len(starts)):
+            if starts[i] <= t < ends[i]:
+                return i
+        return len(starts) - 1
+
+    def render(t: float) -> np.ndarray:
+        frame = frames[min(int(t * FPS), len(frames) - 1)]
+        i = scene_at(t)
+        sc = story["scenes"][i]
+        k = (t - starts[i]) / max(ends[i] - starts[i], 1e-3)
+        cam = layout_params(sc["layout"], frame.shape, size, k)
+        if i > 0 and t - starts[i] < TRANS:  # oldingi sahnadan kamera silliq o'tadi
+            lin = (t - starts[i]) / TRANS
+            prev = layout_params(story["scenes"][i - 1]["layout"], frame.shape, size, 1.0)
+            target_r = cam[5]
+            cam = prev + (cam - prev) * ease_in_out(lin)
+            # Doira yopilayotganda tez kichrayadi, ochilayotganda oxirida ochiladi —
+            # shunda rasmning kesilgan chetlari ko'rinmaydi
+            ar = ease_out(lin) if target_r < prev[5] else lin ** 2
+            cam[5] = prev[5] + (target_r - prev[5]) * ar
+        img = render_camera(frame, size, bg, accent, cam)
+
+        layer = Image.new("RGBA", size, (0, 0, 0, 0))
+        for it in sc["items"]:
+            kind = it["type"]
+            if kind == "name_card":
+                gfx.name_card(layer, t, it, tl)
+            else:  # grafikalar kamera to'xtagandan keyin chiqadi
+                getattr(gfx, kind)(layer, t, it, tl, starts[i] + (TRANS if i else 0))
+        if sc.get("subtitles", True):
+            # Subtitr ostidagi fon och bo'lsa qora matn, aks holda oq matn
+            under = img[1650:1760, 240:840]
+            on_light = float(cv2.cvtColor(under, cv2.COLOR_BGR2GRAY).mean()) > 170
+            gfx.subtitles(layer, t, chunks, replace, on_light=on_light)
+
+        base = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).convert("RGBA")
+        base.alpha_composite(layer)
+        return cv2.cvtColor(np.array(base.convert("RGB")), cv2.COLOR_RGB2BGR)
+
+    if args.preview:
+        out_dir = Path(args.out).with_suffix("")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for s in args.preview.split(","):
+            cv2.imwrite(str(out_dir / f"t{float(s):05.1f}.png"), render(float(s)))
+        print(f"Namunalar: {out_dir}")
+        return
+
+    n = int(duration * FPS)
+    proc = ffmpeg_writer(size[0], size[1], FPS, args.audio, args.out)
+    for fi in range(n):
+        proc.stdin.write(render(fi / FPS).tobytes())
+        if (fi + 1) % 100 == 0:
+            print(f"{fi + 1}/{n} kadr", flush=True)
+    proc.stdin.close()
+    proc.wait()
+    print(f"Tayyor: {args.out}")
+
+
+if __name__ == "__main__":
+    main()

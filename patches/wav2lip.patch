@@ -12,7 +12,7 @@ index 32b20c4..32ab5fa 100644
  
  def _amp_to_db(x):
 diff --git a/inference.py b/inference.py
-index 9069252..6a6e789 100644
+index 9069252..2ca71fa 100644
 --- a/inference.py
 +++ b/inference.py
 @@ -53,7 +53,7 @@ parser.add_argument('--nosmooth', default=False, action='store_true',
@@ -46,9 +46,27 @@ index 9069252..6a6e789 100644
  		full_frames = [cv2.imread(args.face)]
  		fps = args.fps
  
-@@ -273,8 +273,8 @@ def main():
+@@ -245,6 +245,7 @@ def main():
+ 
+ 	batch_size = args.wav2lip_batch_size
+ 	gen = datagen(full_frames.copy(), mel_chunks)
++	all_coords = []  # har kadrdagi yuz qutisi — blend_mouth.py video rejimi uchun
+ 
+ 	for i, (img_batch, mel_batch, frames, coords) in enumerate(tqdm(gen, 
+ 											total=int(np.ceil(float(len(mel_chunks))/batch_size)))):
+@@ -266,15 +267,18 @@ def main():
+ 		
+ 		for p, f, c in zip(pred, frames, coords):
+ 			y1, y2, x1, x2 = c
++			all_coords.append([int(y1), int(y2), int(x1), int(x2)])
+ 			p = cv2.resize(p.astype(np.uint8), (x2 - x1, y2 - y1))
+ 
+ 			f[y1:y2, x1:x2] = p
+ 			out.write(f)
  
  	out.release()
++	with open('temp/coords.json', 'w') as fh:
++		json.dump(all_coords, fh)
  
 -	command = 'ffmpeg -y -i {} -i {} -strict -2 -q:v 1 {}'.format(args.audio, 'temp/result.avi', args.outfile)
 -	subprocess.call(command, shell=platform.system() != 'Windows')

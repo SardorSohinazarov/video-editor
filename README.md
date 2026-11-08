@@ -51,7 +51,61 @@ cd ..
 .venv\Scripts\python.exe enhance_mouth.py --video talking_v3.mp4 --face photo.jpg --audio intro_voice.mp3 --out talking_final.mp4
 ```
 
-Eslatma: matnda "IT" o'rniga "ayti" deb yozing — TTS shunday to'g'ri talaffuz qiladi.
+Eslatma: TTS qisqartmalarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yozing:
+"IT" → `aytii`, "AI" → `ey'ay`. Subtitrda ular `storyboard_*.json` dagi `replace` orqali yana "IT"/"AI" bo'ladi.
+
+## Bosh harakati + vertikal (9:16) animatsiyali video
+
+Fotoga LivePortrait bilan bosh/tana harakati beriladi, so'ng lab sinxroni, GFPGAN va
+so'zlarga bog'langan animatsiyalar (ism kartochkasi, terminal, yorliqlar, obuna tugmasi, subtitr) qo'shiladi.
+
+### Qo'shimcha o'rnatish
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/KwaiVGI/LivePortrait.git liveportrait
+cd liveportrait && git sparse-checkout set src assets/examples/driving && cd ..
+.venv\Scripts\python.exe -m pip install onnxruntime onnx tyro rich pykalman
+bash dl_liveportrait.sh   # modellar -> liveportrait/pretrained_weights/
+```
+
+Harakat videosi (`driving/d13_long.mp4`): LivePortrait'ning `d13.mp4` namunasi oldinga-orqaga-oldinga
+ulanib, ovoz uzunligiga kesiladi:
+
+```bash
+ffmpeg -i liveportrait/assets/examples/driving/d13.mp4 -filter_complex "[0:v]fps=25,split=3[a][b][c];[b]reverse[r];[a][r][c]concat=n=3:v=1[v]" -map "[v]" -t 25.9 driving/d13_long.mp4
+```
+
+### Ishlatish
+
+```bash
+# 1) Ovoz + har bir so'z vaqti (animatsiya va subtitr uchun)
+.venv\Scripts\python.exe make_voice.py --text intro_script.txt --out voice.mp3 --words words.json
+
+# 2) Fotodan bosh harakati (CPU, ffmpeg PATH'da)
+cd liveportrait
+..\.venv\Scripts\python.exe inference.py -s ..\photo.jpg -d ..\driving\d13_long.mp4 -o ..\lp_out --flag-force-cpu --no-flag-use-half-precision --animation-region pose --flag-crop-driving-video
+cd ..
+
+# 3) Lab sinxroni (video rejimi — yuz har kadrda topiladi, qutilar temp/coords.json ga yoziladi)
+cd wav2lip
+..\.venv\Scripts\python.exe inference.py --checkpoint_path checkpoints\wav2lip_gan.pth --face ..\lp_out\photo--d13_long.mp4 --audio ..\voice.mp3 --outfile ..\talking_raw.mp4
+cd ..
+
+# 4) Og'izni harakatlanuvchi videoga ulash, keyin butun yuzni GFPGAN bilan tiniqlashtirish
+.venv\Scripts\python.exe blend_mouth.py --face lp_out\photo--d13_long.mp4 --audio voice.mp3 --out talking_v1.mp4
+.venv\Scripts\python.exe enhance_mouth.py --video talking_v1.mp4 --face lp_out\photo--d13_long.mp4 --audio voice.mp3 --out talking_v2.mp4 --region face
+
+# 5) Vertikal video: sahnalar va animatsiyalar storyboard shablonidan olinadi
+.venv\Scripts\python.exe compose_video.py --video talking_v2.mp4 --words words.json --story storyboard_intro.json --audio voice.mp3 --out shorts.mp4
+```
+
+### Storyboard shabloni
+
+`storyboard_intro.json` — har sahna ssenariydagi so'zdan (`from`) boshlanadi va kamera joylashuvini
+(`full`, `split`, `circle`) hamda elementlarni belgilaydi. Element turlari: `name_card`, `terminal`,
+`title`, `pills`, `cta`. Har element `at` dagi so'z aytilganda paydo bo'ladi, shuning uchun yangi
+ssenariy uchun faqat shu faylni o'zgartirish kifoya. `compose_video.py --preview "2,8,21"` tez
+tekshirish uchun berilgan soniyalardagi kadrlarni PNG qilib saqlaydi.
 
 ## Slayd-shou
 
