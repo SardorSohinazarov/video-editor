@@ -107,6 +107,9 @@ cd ..
 ssenariy uchun faqat shu faylni o'zgartirish kifoya. `compose_video.py --preview "2,8,21"` tez
 tekshirish uchun berilgan soniyalardagi kadrlarni PNG qilib saqlaydi.
 
+Ikkinchi namuna — `hook_script.txt` + `storyboard_hook.json`: tanishtiruv o'rniga hook bilan boshlanadigan
+("Bu videoda men gapirmayapman") ~22 soniyalik reels ssenariysi. Ism va obuna chaqirig'i oxirida keladi.
+
 ## Slayd-shou
 
 FFmpeg alohida o'rnatilmaydi — `imageio-ffmpeg` paketidagi ffmpeg ishlatiladi.
