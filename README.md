@@ -110,6 +110,10 @@ tekshirish uchun berilgan soniyalardagi kadrlarni PNG qilib saqlaydi.
 Ikkinchi namuna — `hook_script.txt` + `storyboard_hook.json`: tanishtiruv o'rniga hook bilan boshlanadigan
 ("Bu videoda men gapirmayapman") ~22 soniyalik reels ssenariysi. Ism va obuna chaqirig'i oxirida keladi.
 
+Uchinchi namuna — `howto_script.txt` + `storyboard_howto.json`: "qanday yasadim" davomi (~29 soniya),
+to'rt qadam terminal va yorliqlarda ko'rsatiladi. Vosita nomlari TTS uchun talaffuz bo'yicha yozilgan
+(`Layvportret`, `Vavtulip`, `jiefpigan`) va subtitrda `replace` orqali asl nomiga qaytadi.
+
 ## Slayd-shou
 
 FFmpeg alohida o'rnatilmaydi — `imageio-ffmpeg` paketidagi ffmpeg ishlatiladi.

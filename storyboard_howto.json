@@ -1,0 +1,53 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {"layvportret": "LivePortrait", "vavtulip": "Wav2Lip", "jiefpigan": "GFPGAN"},
+  "scenes": [
+    {
+      "from": "Bitta",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Birinchi",
+      "layout": "split",
+      "items": [
+        {
+          "type": "terminal",
+          "title": "qadamlar.sh",
+          "command": "./video.sh rasm.jpg",
+          "lines": [
+            {"at": "Birinchi", "text": "1. ovoz: edge-tts"},
+            {"at": "Ikkinchi", "text": "2. harakat: LivePortrait"},
+            {"at": "Uchinchi", "text": "3. lablar: Wav2Lip"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Lekin",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Lekin", "text": "4-qadam: pardoz"},
+        {
+          "type": "pills",
+          "pills": [
+            {"at": "xira", "text": "xira natija"},
+            {"at": "jiefpigan", "text": "GFPGAN"},
+            {"at": "tiniqlashtiradi", "text": "tiniq yuz"},
+            {"at": "subtitr", "text": "subtitr"},
+            {"at": "animatsiyalarni", "text": "animatsiya"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Kodi",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "Izohda", "text": "izohda yozing", "click_at": "unutmang",
+         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+      ]
+    }
+  ]
+}
