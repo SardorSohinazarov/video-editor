@@ -5,6 +5,12 @@ Faqat bepul vositalar bilan ikki xil video:
 1. **Gapiruvchi portret** — bitta fotodan matnni gapirayotgan video (edge-tts + Wav2Lip + GFPGAN).
 2. **Slayd-shou** — rasmlardan Ken Burns effekti, crossfade va musiqa bilan video (MoviePy).
 
+## Ishlash tartibi (gibrid)
+
+- Ssenariy, storyboard va kod tuzatish — Claude bilan (bulutda, telefondan ham bo'ladi), natija shu repoga push qilinadi.
+- Render — o'z kompyuterda: `git pull`, so'ng `run_pipeline.py --name <nom> --photo photo.jpg`.
+- Xato chiqsa, matni Claude'ga tashlanadi, tuzatish push qilinadi.
+
 ## Gapiruvchi portret
 
 ### O'rnatish (bir marta)
