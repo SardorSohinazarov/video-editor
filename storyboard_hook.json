@@ -1,0 +1,60 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {},
+  "scenes": [
+    {
+      "from": "Bu",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Rasmni",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Rasmni", "text": "Kamerasiz video"},
+        {
+          "type": "pills",
+          "pills": [
+            {"at": "jonlantirdim", "text": "1 ta rasm"},
+            {"at": "ovozni", "text": "AI ovoz"},
+            {"at": "kod", "text": "kod"},
+            {"at": "Kamera", "text": "kamerasiz"},
+            {"at": "pullik", "text": "bepul"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Hammasini",
+      "layout": "split",
+      "items": [
+        {
+          "type": "terminal",
+          "title": "video.sh",
+          "command": "./video.sh rasm.jpg",
+          "lines": [
+            {"at": "avval", "text": "ovoz: edge-tts"},
+            {"at": "bosh", "text": "harakat: LivePortrait"},
+            {"at": "lablar", "text": "lablar: Wav2Lip"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Mening",
+      "layout": "full",
+      "items": [
+        {"type": "name_card", "at": "Sardor", "title": "Sardor", "subtitle": "dasturchi", "type_at": "dasturchiman"}
+      ]
+    },
+    {
+      "from": "Keyingi",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "obuna", "text": "obuna bo'ling", "click_at": "yubormang",
+         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+      ]
+    }
+  ]
+}

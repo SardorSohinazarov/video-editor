@@ -23,6 +23,7 @@ basicsr_src/
 sadtalker/
 liveportrait/
 lp_out/
+build/
 dl_checkpoints.sh
 
 # Ish jarayoni loglari va LivePortrait keshlari

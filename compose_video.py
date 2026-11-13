@@ -31,8 +31,20 @@ TRANS = 0.45  # sahnalar orasidagi kamera o'tishi (s)
 FACE_X, FACE_Y = 450, 540
 
 
+# Windows shriftlari yo'q bo'lsa (Linux) — o'rniga shunga o'xshash ochiq shriftlar
+FALLBACK = {
+    "segoeui.ttf": "LiberationSans-Regular.ttf",
+    "segoeuib.ttf": "LiberationSans-Bold.ttf",
+    "consola.ttf": "DejaVuSansMono.ttf",
+    "consolab.ttf": "DejaVuSansMono-Bold.ttf",
+    "georgiaz.ttf": "LiberationSerif-BoldItalic.ttf",
+    "seguisym.ttf": "DejaVuSans.ttf",
+}
+
+
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS / name), size)
+    path = FONTS / name
+    return ImageFont.truetype(str(path) if path.exists() else FALLBACK.get(name, name), size)
 
 
 def hex_rgb(h: str) -> tuple[int, int, int]:

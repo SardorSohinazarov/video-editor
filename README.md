@@ -1,13 +1,133 @@
-# Video Editor — Rasmlardan avtomatik YouTube video
+# Video Editor — matn va bitta fotodan gapiruvchi video
 
-Faqat bepul vositalar bilan ikki xil video:
+Bitta fotosurat va matn beriladi — chiqishda ovozli, lablari qimirlaydigan, subtitr va animatsiyali
+tik (9:16) video chiqadi. Hammasi bepul va ochiq vositalarda, GPU'siz oddiy kompyuterda ishlaydi.
 
-1. **Gapiruvchi portret** — bitta fotodan matnni gapirayotgan video (edge-tts + Wav2Lip + GFPGAN).
-2. **Slayd-shou** — rasmlardan Ken Burns effekti, crossfade va musiqa bilan video (MoviePy).
+Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi bosqichda ko'rinish menikidan
+(bitta foto), ovoz esa hali tayyor o'zbekcha ovozdan olinadi.
 
-## Gapiruvchi portret
+| Kirish | Chiqish |
+|---|---|
+| <img src="photo.jpg" width="180" alt="Kirish fotosi"> <br> `photo.jpg` + `*_script.txt` | 9:16 video, 1080x1920, subtitr va grafikalar bilan |
 
-### O'rnatish (bir marta)
+## Videolar
+
+| # | Video | Ssenariy | Holati |
+|---|---|---|---|
+| 1 | [Tanishtiruv — Instagram'da ko'rish](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
+| 2 | "Klonimni qurayapman: 1-qadam" | `clone_script.txt` | render qilinmoqda |
+| 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
+| 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
+
+> GitHub README ichida video pleyer (iframe) ishlamaydi, shuning uchun videolar havola ko'rinishida berilgan.
+
+## Video qanday yasaladi
+
+```mermaid
+flowchart LR
+    T["Matn<br/>*_script.txt"] --> V["1. Ovoz<br/>edge-tts"]
+    V --> A["voice.mp3"]
+    V --> W["So'z vaqtlari<br/>words.json"]
+    P["Foto<br/>photo.jpg"] --> L["2. Bosh harakati<br/>LivePortrait"]
+    D["Namuna harakat<br/>videosi"] --> L
+    L --> M["3. Lab sinxroni<br/>Wav2Lip"]
+    A --> M
+    M --> B["4. Og'izni ulash<br/>blend_mouth.py"]
+    B --> G["5. Tiniqlashtirish<br/>GFPGAN"]
+    G --> C["6. Montaj<br/>compose_video.py"]
+    W --> C
+    S["Storyboard<br/>storyboard_*.json"] --> C
+    A --> C
+    C --> O["Tayyor 9:16 video"]
+```
+
+| Qadam | Vosita | Nima qiladi | Nega kerak |
+|---|---|---|---|
+| 1. Ovoz | [edge-tts](https://github.com/rany2/edge-tts) (Microsoft ovozlari) | Matnni o'zbekcha o'qiydi, har bir so'zning vaqtini beradi | So'z vaqtlari subtitr va animatsiyalarni ovozga bog'laydi |
+| 2. Bosh harakati | [LivePortrait](https://github.com/KwaiVGI/LivePortrait) | Namuna videodagi bosh va tana harakatini fotoga ko'chiradi | Harakatsiz foto jonsiz ko'rinadi |
+| 3. Lab sinxroni | [Wav2Lip](https://github.com/Rudrabha/Wav2Lip) | Og'izni ovozga moslab qimirlatadi | Gapirayotgandek ko'rinishi uchun |
+| 4. Og'izni ulash | `blend_mouth.py` (OpenCV) | Wav2Lip'dan faqat og'iz qismini olib, tiniq asl kadrga yumshoq maska bilan qo'yadi | Wav2Lip yuzni 96x96 dan kattalashtiradi: xira va chegarali chiqadi |
+| 5. Tiniqlashtirish | [GFPGAN](https://github.com/TencentARC/GFPGAN) | Yuzni tiklaydi | Og'iz atrofidagi qolgan xiralikni yo'qotadi (eng sekin qadam: CPU'da 3-4 s/kadr) |
+| 6. Montaj | `compose_video.py` (Pillow, ffmpeg) | 9:16 kadr, kamera ko'rinishlari, grafikalar, so'zma-so'z subtitr | Reels/Shorts uchun tayyor ko'rinish |
+
+### Animatsiyalar ovozga qanday bog'lanadi
+
+Storyboard'da vaqt yozilmaydi — faqat **so'z** yoziladi. Montaj shu so'z qachon aytilishini `words.json` dan topadi
+va grafikani aynan o'sha paytda chiqaradi. Ovoz o'zgarsa ham storyboardni qayta sozlash shart emas.
+
+```mermaid
+flowchart LR
+    S1["storyboard: at = 'Layvportret'"] --> F["words.json dan izlash"]
+    F --> T1["Layvportret = 14.2 s"]
+    T1 --> R["14.2-soniyada terminalda<br/>'2. harakat: LivePortrait' chiqadi"]
+```
+
+Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
+
+| Vaqt | Boshlanish so'zi | Kamera | Ekranda |
+|---|---|---|---|
+| 0-11 s | "Oldingi" | `full` — yaqin plan | faqat yuz va subtitr (hook) |
+| 11-23 s | "Ovozni" | `split` — tepada grafika, pastda odam | terminal: qadamlar birma-bir yoziladi |
+| 23-29 s | "Hammasi" | `circle` — doira avatar | sarlavha va yorliqlar |
+| 29-38 s | "Lekin" | `full` | obuna tugmasi, so'z aytilganda bosiladi |
+
+Element turlari: `name_card`, `terminal`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+`compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
+
+TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi
+(`aytii`, `ey'ay`, `Layvportret`), subtitrda esa storyboard'dagi `replace` orqali asl yozuviga qaytadi (IT, AI, LivePortrait).
+
+## Tez boshlash
+
+O'rnatish tugagach (pastga qarang), butun pipeline bitta buyruq:
+
+```bash
+# avval faqat ovoz - talaffuzni eshitib tekshirish uchun
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --voice-only
+# to'liq video -> clone_shorts.mp4
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg
+```
+
+`--name clone` bo'lsa `clone_script.txt` va `storyboard_clone.json` olinadi. Oraliq fayllar `build/clone/` da saqlanadi,
+tayyor qadam qayta ishlamaydi — xatodan keyin buyruqni qayta bersangiz, to'xtagan joyidan davom etadi.
+
+Yangi video uchun ikkita fayl yetarli: `<nom>_script.txt` (matn) va `storyboard_<nom>.json` (sahnalar).
+
+## Ishlash tartibi (gibrid)
+
+```mermaid
+sequenceDiagram
+    participant Men as Men (telefon yoki kompyuter)
+    participant C as Claude (bulut)
+    participant G as GitHub
+    participant PC as O'z kompyuterim
+    Men->>C: g'oya, tahrirlar
+    C->>G: ssenariy + storyboard (push)
+    PC->>G: git pull
+    PC->>PC: run_pipeline.py (render)
+    PC-->>Men: tayyor video
+    Men->>C: xato chiqsa — matni
+    C->>G: tuzatish (push)
+```
+
+Yengil ish (matn, storyboard, kod) bulutda, og'ir render o'z kompyuterda: u yerda hammasi o'rnatilgan va vaqt chegarasi yo'q.
+
+## Yo'l xaritasi: raqamli klon
+
+```mermaid
+flowchart LR
+    A["1. Bitta foto + tayyor ovoz<br/>(hozirgi holat)"] --> B["2. O'z ovozim<br/>ovoz kloni"]
+    B --> C["3. O'z videom<br/>haqiqiy mimika va imo-ishora"]
+    C --> D["4. Matn tashlayman —<br/>video chiqadi"]
+```
+
+Hozirgi cheklovlar: ovoz meniki emas; harakat begona namunadan olinadi; lablar eng zaif joy; CPU'da 40 soniyalik video
+taxminan bir soat render bo'ladi.
+
+## O'rnatish
+
+<details>
+<summary>Gapiruvchi portret uchun asosiy o'rnatish (Windows, bir marta)</summary>
 
 ```bash
 python -m venv .venv
@@ -33,33 +153,10 @@ Model fayllari (git'da yo'q):
 | `s3fd-619a316812.pth` | `wav2lip/face_detection/detection/sfd/s3fd.pth` yoki torch hub keshi | Wav2Lip README |
 | `GFPGANv1.4.pth`, `detection_Resnet50_Final.pth` | `gfpgan_weights/` | `dl_gfpgan.sh` (HuggingFace) |
 
-### Ishlatish
+</details>
 
-```bash
-# 1) Matndan ovoz
-.venv\Scripts\edge-tts.exe --voice uz-UZ-SardorNeural -f intro_script.txt --write-media intro_voice.mp3
-
-# 2) Lab sinxronizatsiyasi (wav2lip papkasida, ffmpeg PATH'da bo'lishi kerak)
-cd wav2lip
-..\.venv\Scripts\python.exe inference.py --checkpoint_path checkpoints\wav2lip_gan.pth --face ..\photo.jpg --audio ..\intro_voice.mp3 --static True --outfile ..\talking_raw.mp4
-cd ..
-
-# 3) Faqat og'iz qismini asl tiniq rasmga yumshoq aralashtirish (chegara va xiralikni yo'qotadi)
-.venv\Scripts\python.exe blend_mouth.py --face photo.jpg --audio intro_voice.mp3 --out talking_v3.mp4
-
-# 4) Og'iz/lablarni GFPGAN bilan tiniqlashtirish (CPU'da ~3-4 s/kadr)
-.venv\Scripts\python.exe enhance_mouth.py --video talking_v3.mp4 --face photo.jpg --audio intro_voice.mp3 --out talking_final.mp4
-```
-
-Eslatma: TTS qisqartmalarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yozing:
-"IT" → `aytii`, "AI" → `ey'ay`. Subtitrda ular `storyboard_*.json` dagi `replace` orqali yana "IT"/"AI" bo'ladi.
-
-## Bosh harakati + vertikal (9:16) animatsiyali video
-
-Fotoga LivePortrait bilan bosh/tana harakati beriladi, so'ng lab sinxroni, GFPGAN va
-so'zlarga bog'langan animatsiyalar (ism kartochkasi, terminal, yorliqlar, obuna tugmasi, subtitr) qo'shiladi.
-
-### Qo'shimcha o'rnatish
+<details>
+<summary>Bosh harakati (LivePortrait) uchun qo'shimcha o'rnatish</summary>
 
 ```bash
 git clone --filter=blob:none --sparse https://github.com/KwaiVGI/LivePortrait.git liveportrait
@@ -75,7 +172,12 @@ ulanib, ovoz uzunligiga kesiladi:
 ffmpeg -i liveportrait/assets/examples/driving/d13.mp4 -filter_complex "[0:v]fps=25,split=3[a][b][c];[b]reverse[r];[a][r][c]concat=n=3:v=1[v]" -map "[v]" -t 25.9 driving/d13_long.mp4
 ```
 
-### Ishlatish
+</details>
+
+## Qadamlarni qo'lda ishlatish
+
+<details>
+<summary>Harakatli 9:16 video — qadamma-qadam buyruqlar</summary>
 
 ```bash
 # 1) Ovoz + har bir so'z vaqti (animatsiya va subtitr uchun)
@@ -99,13 +201,28 @@ cd ..
 .venv\Scripts\python.exe compose_video.py --video talking_v2.mp4 --words words.json --story storyboard_intro.json --audio voice.mp3 --out shorts.mp4
 ```
 
-### Storyboard shabloni
+</details>
 
-`storyboard_intro.json` — har sahna ssenariydagi so'zdan (`from`) boshlanadi va kamera joylashuvini
-(`full`, `split`, `circle`) hamda elementlarni belgilaydi. Element turlari: `name_card`, `terminal`,
-`title`, `pills`, `cta`. Har element `at` dagi so'z aytilganda paydo bo'ladi, shuning uchun yangi
-ssenariy uchun faqat shu faylni o'zgartirish kifoya. `compose_video.py --preview "2,8,21"` tez
-tekshirish uchun berilgan soniyalardagi kadrlarni PNG qilib saqlaydi.
+<details>
+<summary>Oddiy variant: harakatsiz fotodan gapiruvchi portret</summary>
+
+```bash
+# 1) Matndan ovoz
+.venv\Scripts\edge-tts.exe --voice uz-UZ-SardorNeural -f intro_script.txt --write-media intro_voice.mp3
+
+# 2) Lab sinxronizatsiyasi (wav2lip papkasida, ffmpeg PATH'da bo'lishi kerak)
+cd wav2lip
+..\.venv\Scripts\python.exe inference.py --checkpoint_path checkpoints\wav2lip_gan.pth --face ..\photo.jpg --audio ..\intro_voice.mp3 --static True --outfile ..\talking_raw.mp4
+cd ..
+
+# 3) Faqat og'iz qismini asl tiniq rasmga yumshoq aralashtirish (chegara va xiralikni yo'qotadi)
+.venv\Scripts\python.exe blend_mouth.py --face photo.jpg --audio intro_voice.mp3 --out talking_v3.mp4
+
+# 4) Og'iz/lablarni GFPGAN bilan tiniqlashtirish (CPU'da ~3-4 s/kadr)
+.venv\Scripts\python.exe enhance_mouth.py --video talking_v3.mp4 --face photo.jpg --audio intro_voice.mp3 --out talking_final.mp4
+```
+
+</details>
 
 ## Slayd-shou
 
