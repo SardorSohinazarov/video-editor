@@ -7,13 +7,16 @@ So'z vaqtlari compose_video.py da animatsiyalarni aytilgan so'zga moslash va sub
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 
 import edge_tts
 
 
 async def synth(text: str, voice: str, rate: str, mp3: Path, words_json: Path) -> None:
-    comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    # Proksi ortida (HTTPS_PROXY) ishlaganda edge-tts unga o'zi ulanmaydi
+    comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary",
+                                proxy=os.environ.get("HTTPS_PROXY") or None)
     words = []
     with open(mp3, "wb") as f:
         async for chunk in comm.stream():
