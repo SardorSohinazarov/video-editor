@@ -114,6 +114,9 @@ Uchinchi namuna — `howto_script.txt` + `storyboard_howto.json`: "qanday yasadi
 to'rt qadam terminal va yorliqlarda ko'rsatiladi. Vosita nomlari TTS uchun talaffuz bo'yicha yozilgan
 (`Layvportret`, `Vavtulip`, `jiefpigan`) va subtitrda `replace` orqali asl nomiga qaytadi.
 
+To'rtinchi namuna — `clone_script.txt` + `storyboard_clone.json`: "klonimni qurayapman, 1-qadam" reeli (~28 soniya):
+oldingi video qanday yasalgani, hammasi bepul va kodi ochiqligi, keyingi videoda o'z ovozi bo'lishi haqida.
+
 ## Slayd-shou
 
 FFmpeg alohida o'rnatilmaydi — `imageio-ffmpeg` paketidagi ffmpeg ishlatiladi.

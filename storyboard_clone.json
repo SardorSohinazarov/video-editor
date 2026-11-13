@@ -1,0 +1,53 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {"layvportret": "LivePortrait", "vavtulip": "Wav2Lip", "gitxabda": "GitHub'da"},
+  "scenes": [
+    {
+      "from": "Oldingi",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Ovozni",
+      "layout": "split",
+      "items": [
+        {
+          "type": "terminal",
+          "title": "klon_v1.sh",
+          "command": "./klon.sh rasm.jpg",
+          "lines": [
+            {"at": "Ovozni", "text": "1. ovoz: edge-tts"},
+            {"at": "Layvportret", "text": "2. harakat: LivePortrait"},
+            {"at": "Vavtulip", "text": "3. lablar: Wav2Lip"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Hammasi",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Hammasi", "text": "Bepul va ochiq"},
+        {
+          "type": "pills",
+          "pills": [
+            {"at": "bepul", "text": "bepul"},
+            {"at": "sarflamadim", "text": "0 so'm"},
+            {"at": "ochiq", "text": "ochiq kod"},
+            {"at": "gitxabda", "text": "GitHub"},
+            {"at": "profilda", "text": "havola profilda"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Lekin",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "Obuna", "text": "obuna bo'ling", "click_at": "kuzatamiz",
+         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+      ]
+    }
+  ]
+}
