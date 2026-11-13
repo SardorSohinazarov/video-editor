@@ -64,6 +64,7 @@ def main() -> None:
     p.add_argument("--story", help="Standart: storyboard_<name>.json")
     p.add_argument("--out", help="Standart: <name>_shorts.mp4")
     p.add_argument("--rate", default="+0%", help="Ovoz tezligi, masalan +10%%")
+    p.add_argument("--face-det-batch", default="4", help="Wav2Lip yuz aniqlash to'plami (xotira yetmasa kamaytiring)")
     p.add_argument("--voice-only", action="store_true", help="Faqat ovozni yasab to'xtash (talaffuzni tekshirish uchun)")
     p.add_argument("--preview", default="", help="Oxirgi qadamda video o'rniga shu soniyalardagi kadrlar, masalan 3,10,16")
     p.add_argument("--force", action="store_true", help="Hamma qadamni qaytadan ishlatish")
@@ -104,7 +105,8 @@ def main() -> None:
 
     step("4/7 Lab sinxroni (Wav2Lip)", raw, a.force, lambda: run(
         [PY, "inference.py", "--checkpoint_path", Path("checkpoints") / "wav2lip_gan.pth",
-         "--face", moving, "--audio", voice, "--outfile", raw], cwd=ROOT / "wav2lip"))
+         "--face", moving, "--audio", voice, "--outfile", raw,
+         "--face_det_batch_size", a.face_det_batch], cwd=ROOT / "wav2lip"))
 
     step("5/7 Og'izni ulash", blended, a.force, lambda: run(
         [PY, "blend_mouth.py", "--face", moving, "--audio", voice, "--out", blended]))
