@@ -8,18 +8,18 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 
 | Kirish | Chiqish |
 |---|---|
-| <img src="photo.jpg" width="180" alt="Kirish fotosi"> <br> `photo.jpg` + `*_script.txt` | [**▶ Birinchi videoni ko'rish (Instagram)**](https://www.instagram.com/reel/DffVPcyN6TQ/) <br><br> 9:16 video, 1080x1920, subtitr va grafikalar bilan |
+| <img src="photo.jpg" width="180" alt="Kirish fotosi"> <br> `photo.jpg` + `*_script.txt` | <a href="media/intro.mp4"><img src="media/intro.gif" width="180" alt="Tayyor video (GIF)"></a> <br> 9:16 video, 1080x1920 — [ovozi bilan ko'rish](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) |
 
 ## Videolar
 
 | # | Video | Ssenariy | Holati |
 |---|---|---|---|
-| 1 | [Tanishtiruv — Instagram'da ko'rish](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
+| 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" | `clone_script.txt` | render qilinmoqda |
 | 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
 
-> GitHub README ichida video pleyer (iframe) ishlamaydi, shuning uchun videolar havola ko'rinishida berilgan.
+> Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 
 ## Video qanday yasaladi
 
