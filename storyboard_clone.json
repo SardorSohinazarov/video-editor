@@ -1,7 +1,7 @@
 {
   "size": [1080, 1920],
   "accent": "#FF7A1A",
-  "replace": {"layvportret": "LivePortrait", "vavtulip": "Wav2Lip", "gitxabda": "GitHub'da"},
+  "replace": {"maykrosoftning": "Microsoft'ning", "layvportret": "LivePortrait", "vavtulip": "Wav2Lip", "gitxabda": "GitHub'da"},
   "scenes": [
     {
       "from": "Oldingi",
@@ -36,7 +36,7 @@
             {"at": "sarflamadim", "text": "0 so'm"},
             {"at": "ochiq", "text": "ochiq kod"},
             {"at": "gitxabda", "text": "GitHub"},
-            {"at": "profilda", "text": "havola profilda"}
+            {"at": "havolani", "text": "havola pastda"}
           ]
         }
       ]
@@ -45,7 +45,7 @@
       "from": "Lekin",
       "layout": "full",
       "items": [
-        {"type": "cta", "at": "Obuna", "text": "obuna bo'ling", "click_at": "kuzatamiz",
+        {"type": "cta", "at": "Obuna", "text": "obuna bo'ling", "click_at": "birga",
          "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
       ]
     }
