@@ -8,7 +8,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 
 | Kirish | Chiqish |
 |---|---|
-| <img src="photo.jpg" width="180" alt="Kirish fotosi"> <br> `photo.jpg` + `*_script.txt` | 9:16 video, 1080x1920, subtitr va grafikalar bilan |
+| <img src="photo.jpg" width="180" alt="Kirish fotosi"> <br> `photo.jpg` + `*_script.txt` | [**▶ Birinchi videoni ko'rish (Instagram)**](https://www.instagram.com/reel/DffVPcyN6TQ/) <br><br> 9:16 video, 1080x1920, subtitr va grafikalar bilan |
 
 ## Videolar
 
