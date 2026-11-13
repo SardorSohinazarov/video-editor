@@ -33,7 +33,7 @@
           "type": "pills",
           "pills": [
             {"at": "bepul", "text": "bepul"},
-            {"at": "sarflamadim", "text": "0 so'm"},
+            {"at": "sarflamadim", "text": "0 soʻm"},
             {"at": "ochiq", "text": "ochiq kod"},
             {"at": "gitxabda", "text": "GitHub"},
             {"at": "havolani", "text": "havola pastda"}
@@ -45,8 +45,8 @@
       "from": "Lekin",
       "layout": "full",
       "items": [
-        {"type": "cta", "at": "Obuna", "text": "obuna bo'ling", "click_at": "birga",
-         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+        {"type": "cta", "at": "Obuna", "text": "obuna boʻling", "click_at": "birga",
+         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
       ]
     }
   ]
