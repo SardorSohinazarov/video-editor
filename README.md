@@ -99,6 +99,18 @@ cd ..
 .venv\Scripts\python.exe compose_video.py --video talking_v2.mp4 --words words.json --story storyboard_intro.json --audio voice.mp3 --out shorts.mp4
 ```
 
+### Hammasi bitta buyruq bilan
+
+`run_pipeline.py` yuqoridagi 1-5 qadamlarni ketma-ket ishga tushiradi (harakat videosini ham ovoz uzunligiga
+o'zi moslaydi). Oraliq fayllar `build/<name>/` da, tayyor qadam qayta ishlamaydi.
+
+```bash
+# avval faqat ovoz — talaffuzni eshitib tekshirish uchun
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --voice-only
+# to'liq video -> clone_shorts.mp4
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg
+```
+
 ### Storyboard shabloni
 
 `storyboard_intro.json` — har sahna ssenariydagi so'zdan (`from`) boshlanadi va kamera joylashuvini
