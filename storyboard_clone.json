@@ -13,13 +13,13 @@
       "layout": "split",
       "items": [
         {
-          "type": "terminal",
-          "title": "klon_v1.sh",
-          "command": "./klon.sh rasm.jpg",
-          "lines": [
-            {"at": "Ovozni", "text": "1. ovoz: edge-tts"},
-            {"at": "Layvportret", "text": "2. harakat: LivePortrait"},
-            {"at": "Vavtulip", "text": "3. lablar: Wav2Lip"}
+          "type": "timeline",
+          "title": "klon_v1 — montaj",
+          "tracks": [
+            {"at": "Ovozni", "label": "Ovoz", "tool": "edge-tts", "kind": "wave"},
+            {"at": "Layvportret", "label": "Harakat", "tool": "LivePortrait", "kind": "frames"},
+            {"at": "Vavtulip", "label": "Lablar", "tool": "Wav2Lip", "kind": "words"},
+            {"at": "Oxirida", "label": "Subtitr", "tool": "Python kod", "kind": "subs"}
           ]
         }
       ]

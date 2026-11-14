@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -172,6 +172,9 @@ class Graphics:
         self.f_btn = font("segoeuib.ttf", 46)
         self.f_sym = font("seguisym.ttf", 40)
         self.f_sub = font("segoeuib.ttf", 70)
+        self.f_lbl = font("segoeuib.ttf", 28)
+        self.f_tool = font("consola.ttf", 22)
+        self.media = {}  # timeline uchun: wave, thumbs, duration, words, chunks, marks (main() to'ldiradi)
 
     # --- ism kartochkasi ---
     def name_card(self, layer, t, it, tl):
@@ -217,6 +220,73 @@ class Graphics:
             last_x, last_y = 84 + d.textlength(shown, font=self.f_mono), y
         if int(t * 2.5) % 2 == 0:
             d.rectangle((last_x + 6, last_y + 4, last_x + 28, last_y + 44), fill=(235, 235, 245))
+        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
+    # --- montaj stoli: yo'lakchalar birma-bir paydo bo'ladi ---
+    TRACK_COLORS = {"wave": (255, 122, 26), "frames": (255, 255, 255), "words": (80, 220, 120), "subs": (170, 140, 255)}
+
+    def timeline(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        m = self.media
+        dur = m["duration"]
+        W, H = 940, 400
+        X0, BW, ROW, TH = 262, 652, 78, 60  # yo'lakcha boshi, eni, qator qadami, balandligi
+        box = rounded_box(W, H, (30, 31, 46, 245), 26)
+        d = ImageDraw.Draw(box)
+        for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+            d.ellipse((30 + i * 44, 22, 30 + i * 44 + 24, 46), fill=c)
+        d.text((W / 2, 34), it.get("title", "montaj"), font=self.f_small, fill=(150, 152, 170), anchor="mm")
+        d.text((W - 30, 34), f"{int(t // 60):02d}:{t % 60:04.1f}", font=self.f_tool, fill=(150, 152, 170), anchor="rm")
+
+        first_t0 = None
+        for r, tr in enumerate(it["tracks"]):
+            t0 = max(tl.find(tr["at"], scene_t0 - 1), scene_t0)
+            first_t0 = t0 if first_t0 is None else first_t0
+            y = 70 + r * ROW
+            d.rounded_rectangle((X0, y, X0 + BW, y + TH), 10, fill=(44, 46, 66))
+            if t < t0:
+                d.text((26, y + TH / 2), tr["label"], font=self.f_lbl, fill=(95, 97, 115), anchor="lm")
+                continue
+            d.text((26, y + 4), tr["label"], font=self.f_lbl, fill=(240, 240, 248))
+            d.text((26, y + 36), tr.get("tool", ""), font=self.f_tool, fill=self.accent)
+            kind = tr.get("kind", "words")
+            col = self.TRACK_COLORS.get(kind, (255, 255, 255))
+            strip = Image.new("RGBA", (BW, TH), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(strip)
+            if kind == "wave":
+                wave = m["wave"]
+                step = BW / len(wave)
+                for i, v in enumerate(wave):
+                    h = max(3, v * (TH - 10))
+                    sd.rounded_rectangle((i * step + 1, TH / 2 - h / 2, (i + 1) * step - 1, TH / 2 + h / 2), 2, fill=col)
+            elif kind == "frames":
+                x = 0
+                for th in m["thumbs"]:
+                    strip.paste(th, (x, 0))
+                    x += th.width + 2
+            elif kind == "words":
+                for w in m["words"]:
+                    x1, x2 = w["start"] / dur * BW, max(w["end"] / dur * BW, w["start"] / dur * BW + 4)
+                    sd.rounded_rectangle((x1, 14, x2 - 1, TH - 14), 6, fill=col)
+            else:  # subs: subtitr bo'laklari + grafika chiqadigan nuqtalar
+                for ch in m["chunks"]:
+                    sd.rounded_rectangle((ch["start"] / dur * BW, 30, ch["end"] / dur * BW - 2, TH - 8), 6, fill=col)
+                for mt in m["marks"]:
+                    cx = mt / dur * BW
+                    sd.polygon([(cx, 6), (cx + 8, 14), (cx, 22), (cx - 8, 14)], fill=self.accent)
+            shown = int(BW * ease_out((t - t0) / 0.8))
+            if shown > 0:
+                mask = rounded_box(BW, TH, (255, 255, 255, 255), 10).split()[3]
+                part = Image.new("RGBA", (BW, TH), (0, 0, 0, 0))
+                part.paste(strip.crop((0, 0, shown, TH)), (0, 0))
+                box.paste(part, (X0, y), Image.composite(part.split()[3], Image.new("L", (BW, TH), 0), mask))
+        if first_t0 is not None and t >= first_t0:  # o'ynatish chizig'i videoning haqiqiy vaqtida yuradi
+            px = X0 + min(t / dur, 1.0) * BW
+            d = ImageDraw.Draw(box)
+            d.line((px, 60, px, 70 + len(it["tracks"]) * ROW - 12), fill=(255, 255, 255), width=3)
+            d.polygon([(px - 9, 54), (px + 9, 54), (px, 68)], fill=(255, 255, 255))
         paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
 
     # --- sarlavha ---
@@ -315,6 +385,34 @@ def draw_bell(d: ImageDraw.ImageDraw, c, s: int, color) -> None:
     d.ellipse((x - s * 0.25, y + s * 0.75, x + s * 0.25, y + s * 1.15), fill=color)
 
 
+def audio_envelope(path: str, bars: int = 130) -> list[float]:
+    """Ovozning to'lqin shakli (0..1), timeline yo'lakchasi uchun."""
+    import subprocess
+    import imageio_ffmpeg
+    raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", path, "-ac", "1", "-ar", "8000",
+                          "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    x = np.abs(np.frombuffer(raw, dtype=np.int16).astype(np.float32))
+    if not len(x):
+        return [0.0] * bars
+    env = np.array([seg.mean() if len(seg) else 0.0 for seg in np.array_split(x, bars)])
+    return list(np.sqrt(env / max(env.max(), 1.0)))
+
+
+def frame_thumbs(frames: list, n: int = 11, size: int = 58) -> list:
+    """Videodan teng oraliqda olingan yuz kadrlari (timeline yo'lakchasi uchun)."""
+    out = []
+    for i in range(n):
+        f = frames[min(int((i + 0.5) / n * len(frames)), len(frames) - 1)]
+        h, w = f.shape[:2]
+        half = min(w, h) * 0.30
+        cx, cy = FACE_X * w / 900, FACE_Y * h / 1200
+        x1, y1 = int(max(cx - half, 0)), int(max(cy - half, 0))
+        crop = f[y1:int(min(cy + half, h)), x1:int(min(cx + half, w))]
+        im = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)).resize((size, size + 2), Image.LANCZOS)
+        out.append(im.convert("RGBA"))
+    return out
+
+
 def make_chunks(words: list[dict], max_chars: int = 20, gap: float = 0.35) -> list[dict]:
     """So'zlarni subtitr bo'laklariga ajratish (pauza yoki uzunlik bo'yicha)."""
     chunks, cur = [], []
@@ -372,6 +470,16 @@ def main() -> None:
         after = s
     duration = max(words[-1]["end"] + 1.0, len(frames) / FPS)
     ends = starts[1:] + [duration]
+
+    if any(it["type"] == "timeline" for sc in story["scenes"] for it in sc["items"]):
+        marks = []
+        for sc, st0 in zip(story["scenes"], starts):
+            for it in sc["items"]:
+                for sub in [it] + it.get("lines", []) + it.get("pills", []) + it.get("tracks", []):
+                    if "at" in sub:
+                        marks.append(tl.find(sub["at"], st0 - 1))
+        gfx.media = {"wave": audio_envelope(args.audio), "thumbs": frame_thumbs(frames), "duration": words[-1]["end"],
+                     "words": words, "chunks": chunks, "marks": sorted(set(marks))}
 
     def scene_at(t):
         for i in range(len(starts)):

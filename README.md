@@ -23,7 +23,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 
 <a href="media/clone.mp4"><img src="media/clone.gif" width="180" alt="Ikkinchi video (GIF)"></a>
 
-Ikkinchi videodan parcha: terminal va yorliqlar so'z aytilgan paytda chiqadi.
+Ikkinchi videodan parcha: montaj stolidagi yo'lakchalar har bir vosita aytilgan paytda paydo bo'ladi.
 
 ## Video qanday yasaladi
 
@@ -71,11 +71,11 @@ Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
 | Vaqt | Boshlanish so'zi | Kamera | Ekranda |
 |---|---|---|---|
 | 0-11 s | "Oldingi" | `full` — yaqin plan | faqat yuz va subtitr (hook) |
-| 11-23 s | "Ovozni" | `split` — tepada grafika, pastda odam | terminal: qadamlar birma-bir yoziladi |
+| 11-23 s | "Ovozni" | `split` — tepada grafika, pastda odam | `timeline`: ovoz, harakat, lablar, subtitr yo'lakchalari birma-bir chiqadi |
 | 23-29 s | "Hammasi" | `circle` — doira avatar | sarlavha va yorliqlar |
 | 29-38 s | "Lekin" | `full` | obuna tugmasi, so'z aytilganda bosiladi |
 
-Element turlari: `name_card`, `terminal`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Element turlari: `name_card`, `terminal`, `timeline`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
 `compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
 
 TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi
