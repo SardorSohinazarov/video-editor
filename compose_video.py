@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, timeline, ab, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, ab, rec, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -379,6 +379,50 @@ class Graphics:
             ImageDraw.Draw(im).text((500, 55), it["question"], font=self.f_pill, fill=(25, 25, 30), anchor="mm")
             paste_scaled(layer, im, (540, 540), ease_back((t - tq) / 0.4), ease_out((t - tq) / 0.2))
 
+    # --- ovoz yozish oynasi: REC, taymer, jonli to'lqin, maslahat yorliqlari ---
+    def rec(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        t0 = max(tl.find(it["at"], scene_t0 - 1), scene_t0)
+        W, H = 940, 400
+        box = rounded_box(W, H, (30, 31, 46, 245), 26)
+        d = ImageDraw.Draw(box)
+        for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+            d.ellipse((30 + i * 44, 22, 30 + i * 44 + 24, 46), fill=c)
+        d.text((W / 2, 34), it.get("title", "ovoz yozish"), font=self.f_small, fill=(150, 152, 170), anchor="mm")
+        on = t >= t0
+        total = it.get("seconds", 10)
+        # taymer sahna davomida 0 dan `seconds` gacha yetib boradi
+        span = max(it.get("span", 5.0), 0.1)
+        sec = min((t - t0) / span, 1.0) * total if on else 0.0
+        if on and int(t * 2) % 2 == 0:
+            d.ellipse((60, 92, 96, 128), fill=(255, 70, 60))
+        d.text((112, 110), "REC", font=self.f_lbl, fill=(255, 255, 255) if on else (95, 97, 115), anchor="lm")
+        d.text((W - 60, 110), f"00:{int(sec):02d} / 00:{total:02d}", font=self.f_mono, fill=(235, 235, 245), anchor="rm")
+        env = self.media.get("env")
+        n, bw, gap = 46, 12, 6
+        x0 = (W - (n * bw + (n - 1) * gap)) / 2
+        filled = int(n * sec / total)
+        for i in range(n):  # to'lqin chapdan o'ngga "yoziladi"
+            if i < filled and env is not None and len(env):
+                v = float(env[min(int((t0 + i / n * span) * 50), len(env) - 1)])
+                h, col = 10 + v * 120, (*self.accent, 255)
+            else:
+                h, col = 6, (70, 72, 95, 255)
+            d.rounded_rectangle((x0 + i * (bw + gap), 215 - h / 2, x0 + i * (bw + gap) + bw, 215 + h / 2), 5, fill=col)
+        d.rounded_rectangle((60, 296, W - 60, 304), 4, fill=(70, 72, 95))
+        d.rounded_rectangle((60, 296, 60 + (W - 120) * sec / total, 304), 4, fill=self.accent)
+        x = 60
+        for tip in it.get("tips", []):
+            tt = tl.find(tip["at"], scene_t0 - 1)
+            tw = int(d.textlength(tip["text"], font=self.f_lbl)) + 44
+            if t >= tt:
+                d.rounded_rectangle((x, 330, x + tw, 380), 25, fill=(*self.accent, 255))
+                d.text((x + tw / 2, 354), tip["text"], font=self.f_lbl, fill=(255, 255, 255), anchor="mm")
+            x += tw + 16
+        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
     # --- sarlavha ---
     def title(self, layer, t, it, tl, scene_t0):
         t0 = max(tl.find(it["at"], scene_t0 - 1), scene_t0)
@@ -561,7 +605,7 @@ def main() -> None:
     duration = max(words[-1]["end"] + 1.0, len(frames) / FPS)
     ends = starts[1:] + [duration]
 
-    if any(it["type"] in ("timeline", "ab") for sc in story["scenes"] for it in sc["items"]):
+    if any(it["type"] in ("timeline", "ab", "rec") for sc in story["scenes"] for it in sc["items"]):
         marks = []
         for sc, st0 in zip(story["scenes"], starts):
             for it in sc["items"]:

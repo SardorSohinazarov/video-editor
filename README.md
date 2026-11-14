@@ -16,7 +16,8 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 |---|---|---|---|
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
-| 3 | "Qaysi biri men?" — klon o'z ovozimda (A/B) | `ab_script.txt` | ssenariy tayyor |
+| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) | `howclone_script.txt` | ssenariy tayyor |
+| – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
 | – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
 
@@ -76,7 +77,7 @@ Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
 | 23-29 s | "Hammasi" | `circle` — doira avatar | sarlavha va yorliqlar |
 | 29-38 s | "Lekin" | `full` | obuna tugmasi, so'z aytilganda bosiladi |
 
-Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `rec`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
 `compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
 
 TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi

@@ -1,0 +1,64 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {"omnivoys": "OmniVoice", "instol": "install", "gugl": "Google", "kolabda": "Colab'da"},
+  "scenes": [
+    {
+      "from": "Bu",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Birinchi",
+      "layout": "split",
+      "items": [
+        {"type": "rec", "title": "1-qadam: ovoz yozish", "at": "Telefonga", "seconds": 10,
+         "tips": [{"at": "jim", "text": "jim xona"}, {"at": "tabiiy", "text": "tabiiy ohang"}, {"at": "matn", "text": "+ matni"}]}
+      ]
+    },
+    {
+      "from": "Ikkinchi",
+      "layout": "split",
+      "items": [
+        {"type": "terminal", "title": "2-qadam: oʻrnatish", "command": "pip install omnivoice",
+         "lines": [
+           {"at": "modelini", "text": "model: OmniVoice"},
+           {"at": "Bitta", "text": "bepul, ochiq kod"},
+           {"at": "instol", "text": "oʻrnatildi"}
+         ]}
+      ]
+    },
+    {
+      "from": "Uchinchi",
+      "layout": "split",
+      "items": [
+        {"type": "terminal", "title": "3-qadam: klonlash", "command": "python clone_voice.py",
+         "lines": [
+           {"at": "Yozuvingiz", "text": "namuna: ovozim.wav"},
+           {"at": "matnni", "text": "matn: salom.txt"},
+           {"at": "ovozingizda", "text": "tayyor: klon.wav"}
+         ]}
+      ]
+    },
+    {
+      "from": "Kompyuter",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Kompyuter", "text": "Kompyuter kuchsizmi?"},
+        {"type": "pills", "pills": [
+          {"at": "bepul", "text": "bepul"},
+          {"at": "Gugl", "text": "Google Colab"},
+          {"at": "Kolabda", "text": "GPU"}
+        ]}
+      ]
+    },
+    {
+      "from": "Faqat",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "Saqlab", "text": "saqlab qoʻying", "click_at": "qoʻying",
+         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
+      ]
+    }
+  ]
+}
