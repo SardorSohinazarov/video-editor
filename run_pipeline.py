@@ -65,6 +65,8 @@ def main() -> None:
     p.add_argument("--out", help="Standart: <name>_shorts.mp4")
     p.add_argument("--rate", default="+0%", help="Ovoz tezligi, masalan +10%%")
     p.add_argument("--face-det-batch", default="4", help="Wav2Lip yuz aniqlash to'plami (xotira yetmasa kamaytiring)")
+    p.add_argument("--my-voice", help="O'z ovozingiz namunasi (wav) - berilsa ovoz OmniVoice bilan klonlanadi")
+    p.add_argument("--my-voice-text", help="Namunada aytilgan matn fayli (standart: namuna yonidagi .txt)")
     p.add_argument("--voice-only", action="store_true", help="Faqat ovozni yasab to'xtash (talaffuzni tekshirish uchun)")
     p.add_argument("--preview", default="", help="Oxirgi qadamda video o'rniga shu soniyalardagi kadrlar, masalan 3,10,16")
     p.add_argument("--force", action="store_true", help="Hamma qadamni qaytadan ishlatish")
@@ -85,8 +87,14 @@ def main() -> None:
     moving = b / "lp_out" / f"{photo.stem}--{driving.stem}.mp4"
     raw, blended, enhanced = b / "talking_raw.mp4", b / "talking_v1.mp4", b / "talking_v2.mp4"
 
-    step("1/7 Ovoz va so'z vaqtlari", voice, a.force, lambda: run(
-        [PY, "make_voice.py", "--text", text, "--out", voice, "--words", words, "--rate", a.rate]))
+    if a.my_voice:  # o'z ovozi: OmniVoice kloni, so'z vaqtlari edge-tts dan DTW bilan ko'chiriladi
+        ref = (ROOT / a.my_voice).resolve()
+        ref_txt = Path(a.my_voice_text).resolve() if a.my_voice_text else ref.with_suffix(".txt")
+        voice_cmd = [PY, "make_voice_clone.py", "--text", text, "--out", voice, "--words", words,
+                     "--ref", ref, "--ref-text-file", ref_txt]
+    else:
+        voice_cmd = [PY, "make_voice.py", "--text", text, "--out", voice, "--words", words, "--rate", a.rate]
+    step("1/7 Ovoz va so'z vaqtlari", voice, a.force, lambda: run(voice_cmd))
     dur = duration(voice)
     print(f"Ovoz uzunligi: {dur:.1f} s. Eshitib ko'ring: {voice}")
     if a.voice_only:

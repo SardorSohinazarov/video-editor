@@ -95,6 +95,15 @@ O'rnatish tugagach (pastga qarang), butun pipeline bitta buyruq:
 `--name clone` bo'lsa `clone_script.txt` va `storyboard_clone.json` olinadi. Oraliq fayllar `build/clone/` da saqlanadi,
 tayyor qadam qayta ishlamaydi — xatodan keyin buyruqni qayta bersangiz, to'xtagan joyidan davom etadi.
 
+O'z ovozida o'qitish (OmniVoice bilan ovoz kloni; `pip install omnivoice` va 8-12 soniyalik toza namuna kerak):
+
+```bash
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --my-voice voice_samples/ref1.wav
+```
+
+Namuna yonida uning aniq matni turadi (`ref1.txt`). OmniVoice so'z vaqtlarini bermaydi, shuning uchun
+`make_voice_clone.py` matnni edge-tts bilan ham o'qitib, vaqtlarni DTW orqali klon ovozga ko'chiradi.
+
 Yangi video uchun ikkita fayl yetarli: `<nom>_script.txt` (matn) va `storyboard_<nom>.json` (sahnalar).
 
 ## Ishlash tartibi (gibrid)
