@@ -14,9 +14,14 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+import debreath  # noqa: E402
 
 import edge_tts
 import imageio_ffmpeg
@@ -28,7 +33,25 @@ from omnivoice import OmniVoice
 
 SR = 24000   # OmniVoice chiqishi
 HOP = 0.01   # DTW qadami (s)
-GAP = 0.35   # xatboshilar orasidagi pauza (s)
+GAP_SENT = 0.32  # jumlalar orasidagi pauza (s)
+GAP_PARA = 0.60  # xatboshilar orasidagi pauza (s)
+
+
+def clean(y: np.ndarray) -> np.ndarray:
+    """Jumla chetidagi nafas/shovqinni kesish va ichidagi pauzalarda nafasni susaytirish."""
+    y = debreath.process(y.astype(np.float32), SR)
+    segs, _ = debreath.analyse(y, SR, min_pause=0.0, guard_after=0.15, guard_before=0.10)
+    a, b = 0, len(y)
+    for st, en, _ in segs:  # faqat boshi va oxiridagi jarangsiz bo'laklar kesiladi
+        if st <= 0.001:
+            a = int(en * SR)
+        if en * SR >= len(y) - int(0.11 * SR):
+            b = int(st * SR)
+    y = y[a:b].copy()
+    f = int(SR * 0.02)
+    y[:f] *= np.linspace(0, 1, f)
+    y[-f:] *= np.linspace(1, 0, f)
+    return y
 
 
 async def edge_words(text: str, voice: str, mp3: Path) -> list[dict]:
@@ -79,6 +102,8 @@ def main() -> None:
     a = p.parse_args()
 
     paras = [x.strip() for x in Path(a.text).read_text(encoding="utf-8").split("\n") if x.strip()]
+    # Har jumla alohida yasaladi: jumlalar orasida model nafas tovushi qo'shmaydi, pauzani o'zimiz qo'yamiz
+    sents = [(pi, x.strip()) for pi, para in enumerate(paras) for x in re.split(r"(?<=[.!?…])\s+", para) if x.strip()]
     cuda = torch.cuda.is_available()
     model = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cuda:0" if cuda else "cpu",
                                       dtype=torch.float16 if cuda else torch.float32)
@@ -86,22 +111,24 @@ def main() -> None:
                                              ref_text=Path(a.ref_text_file).read_text(encoding="utf-8").strip())
     audio, words, t0 = [], [], 0.0
     with tempfile.TemporaryDirectory() as tmp:
-        for i, para in enumerate(paras):
+        for i, (pi, sent) in enumerate(sents):
             mp3 = Path(tmp) / f"e{i}.mp3"
-            ew = asyncio.run(edge_words(para, a.voice, mp3))
-            clone = model.generate(text=para, voice_clone_prompt=prompt, num_step=a.steps, speed=a.speed)[0]
+            ew = asyncio.run(edge_words(sent, a.voice, mp3))
+            clone = clean(model.generate(text=sent, voice_clone_prompt=prompt, num_step=a.steps, speed=a.speed)[0])
             edge_y, _ = librosa.load(str(mp3), sr=16000)
-            cw = transfer_times(ew, edge_y, librosa.resample(clone.astype(np.float32), orig_sr=SR, target_sr=16000))
+            cw = transfer_times(ew, edge_y, librosa.resample(clone, orig_sr=SR, target_sr=16000))
             words += [{"word": w["word"], "start": round(t0 + w["start"], 3), "end": round(t0 + w["end"], 3)} for w in cw]
-            audio += [clone, np.zeros(int(SR * GAP), dtype=clone.dtype)]
-            t0 += len(clone) / SR + GAP
-            print(f"{i + 1}/{len(paras)} xatboshi: {len(clone) / SR:.1f} s", flush=True)
+            last = i + 1 == len(sents)
+            gap = 0.0 if last else (GAP_PARA if sents[i + 1][0] != pi else GAP_SENT)
+            audio += [clone, np.zeros(int(SR * gap), dtype=np.float32)]
+            t0 += len(clone) / SR + gap
+            print(f"{i + 1}/{len(sents)} jumla: {len(clone) / SR:.1f} s", flush=True)
         wav = Path(tmp) / "voice.wav"
-        sf.write(wav, np.concatenate(audio[:-1]), SR)
+        sf.write(wav, np.concatenate(audio), SR)
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-i", str(wav), "-b:a", "192k", a.out],
                        check=True)
     Path(a.words).write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{a.out} va {a.words}: {len(words)} so'z, {t0 - GAP:.1f} s")
+    print(f"{a.out} va {a.words}: {len(words)} so'z, {t0:.1f} s")
 
 
 if __name__ == "__main__":
