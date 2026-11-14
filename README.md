@@ -100,10 +100,10 @@ tayyor qadam qayta ishlamaydi — xatodan keyin buyruqni qayta bersangiz, to'xta
 O'z ovozida o'qitish (OmniVoice bilan ovoz kloni; `pip install omnivoice` va 8-12 soniyalik toza namuna kerak):
 
 ```bash
-.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --my-voice voice_samples/ref1.wav
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --my-voice voice_samples/ref2.wav
 ```
 
-Namuna yonida uning aniq matni turadi (`ref1.txt`). OmniVoice so'z vaqtlarini bermaydi, shuning uchun
+Namuna yonida uning aniq matni turadi (`ref2.txt`). Namunani avval `tools/debreath.py` bilan nafasdan tozalang — aks holda model nafas tovushlarini ham ko'chiradi. OmniVoice so'z vaqtlarini bermaydi, shuning uchun
 `make_voice_clone.py` matnni edge-tts bilan ham o'qitib, vaqtlarni DTW orqali klon ovozga ko'chiradi.
 
 Yangi video uchun ikkita fayl yetarli: `<nom>_script.txt` (matn) va `storyboard_<nom>.json` (sahnalar).
