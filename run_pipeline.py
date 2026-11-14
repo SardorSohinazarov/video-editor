@@ -44,6 +44,36 @@ def duration(path: Path) -> float:
     return int(h) * 3600 + int(mi) * 60 + float(s)
 
 
+def loop_motion(cycle: Path, out: Path, seconds: float, fps: int = 25, blend: int = 6) -> None:
+    """Bir sikllik harakat videosini kerakli uzunlikkacha takrorlash (sikl oxiri boshiga silliq ulanadi)."""
+    import cv2
+    import numpy as np
+    cap = cv2.VideoCapture(str(cycle))
+    frames = []
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        frames.append(f)
+    cap.release()
+    if not frames:
+        raise SystemExit(f"Harakat sikli o'qilmadi: {cycle}")
+    n = len(frames)
+    for k in range(blend):  # oxirgi kadrlar birinchi kadrga asta o'tadi - takrorlashda sakrash bo'lmaydi
+        w = (k + 1) / (blend + 1)
+        frames[n - blend + k] = cv2.addWeighted(frames[n - blend + k], 1 - w, frames[0], w, 0)
+    h, w_ = frames[0].shape[:2]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen([ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w_}x{h}",
+                             "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", str(out)],
+                            stdin=subprocess.PIPE)
+    for i in range(int(seconds * fps)):
+        proc.stdin.write(frames[i % n].tobytes())
+    proc.stdin.close()
+    if proc.wait() != 0:
+        raise SystemExit("ffmpeg harakat videosini yoza olmadi")
+
+
 def step(title: str, out: Path, force: bool, fn) -> None:
     if out.exists() and not force:
         print(f"\n[o'tkazildi] {title}: {out.name} bor")
@@ -83,8 +113,7 @@ def main() -> None:
     b = ROOT / "build" / a.name
     b.mkdir(parents=True, exist_ok=True)
     voice, words = b / "voice.mp3", b / "words.json"
-    driving = b / "driving.mp4"
-    moving = b / "lp_out" / f"{photo.stem}--{driving.stem}.mp4"
+    moving = b / "moving.mp4"
     raw, blended, enhanced = b / "talking_raw.mp4", b / "talking_v1.mp4", b / "talking_v2.mp4"
 
     if a.my_voice:  # o'z ovozi: OmniVoice kloni, so'z vaqtlari edge-tts dan DTW bilan ko'chiriladi
@@ -100,16 +129,20 @@ def main() -> None:
     if a.voice_only:
         return
 
-    # Namuna harakat videosi oldinga-orqaga cheksiz takrorlanib, ovoz uzunligida kesiladi
-    step("2/7 Harakat videosi", driving, a.force, lambda: run(
+    # Bosh harakati: namuna video oldinga-orqaga bitta sikl qilinadi va LivePortrait faqat SHU SIKL uchun
+    # bir marta ishlaydi (foto bo'yicha keshlanadi). Sikl boshi va oxiri bir xil holat, shuning uchun kerakli
+    # uzunlik uni takrorlash bilan olinadi: uzun video ham xotiraga sig'adi va keyingi videolarda bu qadam o'tkaziladi.
+    cache = ROOT / "build" / "_lp_cache" / photo.stem
+    cache.mkdir(parents=True, exist_ok=True)
+    cyc_drv, cyc_out = cache / "cycle.mp4", cache / "lp_out" / f"{photo.stem}--cycle.mp4"
+    step("2/7 Harakat sikli", cyc_drv, a.force, lambda: run(
         [ffmpeg_exe(), "-y", "-i", DRIVING_SRC, "-filter_complex",
-         "[0:v]fps=25,split=2[a][b];[b]reverse[r];[a][r]concat=n=2:v=1,loop=loop=-1:size=32767[v]",
-         "-map", "[v]", "-t", f"{dur + 0.5:.2f}", driving]))
-
-    step("3/7 Bosh harakati (LivePortrait)", moving, a.force, lambda: run(
-        [PY, "inference.py", "-s", photo, "-d", driving, "-o", b / "lp_out", "--flag-force-cpu",
+         "[0:v]fps=25,split=2[a][b];[b]reverse[r];[a][r]concat=n=2:v=1[v]", "-map", "[v]", cyc_drv]))
+    step("3/7 Bosh harakati (LivePortrait, bir marta)", cyc_out, a.force, lambda: run(
+        [PY, "inference.py", "-s", photo, "-d", cyc_drv, "-o", cache / "lp_out", "--flag-force-cpu",
          "--no-flag-use-half-precision", "--animation-region", "pose", "--flag-crop-driving-video"],
         cwd=ROOT / "liveportrait"))
+    step("3/7 Harakatni ovoz uzunligiga moslash", moving, a.force, lambda: loop_motion(cyc_out, moving, dur + 0.5))
 
     step("4/7 Lab sinxroni (Wav2Lip)", raw, a.force, lambda: run(
         [PY, "inference.py", "--checkpoint_path", Path("checkpoints") / "wav2lip_gan.pth",
