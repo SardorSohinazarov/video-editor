@@ -6,7 +6,10 @@
     {
       "from": "Oldingi",
       "layout": "full",
-      "items": []
+      "items": [
+        {"type": "pip", "src": "media/intro.mp4", "start": 4.0, "at": "Oldingi", "until": "raqamli", "label": "Oldingi video",
+         "width": 250, "pos": [905, 315]}
+      ]
     },
     {
       "from": "Ovozni",

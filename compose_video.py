@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, timeline, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -174,6 +174,7 @@ class Graphics:
         self.f_sub = font("segoeuib.ttf", 70)
         self.f_lbl = font("segoeuib.ttf", 28)
         self.f_tool = font("consola.ttf", 22)
+        self._pip = {}
         self.media = {}  # timeline uchun: wave, thumbs, duration, words, chunks, marks (main() to'ldiradi)
 
     # --- ism kartochkasi ---
@@ -288,6 +289,50 @@ class Graphics:
             d.line((px, 60, px, 70 + len(it["tracks"]) * ROW - 12), fill=(255, 255, 255), width=3)
             d.polygon([(px - 9, 54), (px + 9, 54), (px, 68)], fill=(255, 255, 255))
         paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
+    # --- kadr ichida kichik video/rasm (masalan oldingi videoni ko'rsatish) ---
+    def pip(self, layer, t, it, tl, scene_t0):
+        t0 = max(tl.find(it["at"], scene_t0 - 1), scene_t0)
+        t1 = tl.find(it["until"], t0) if "until" in it else t0 + it.get("duration", 4.0)
+        if not (t0 <= t < t1):
+            return
+        w = it.get("width", 300)
+        h = int(w * 16 / 9)
+        key = (it["src"], w)
+        if key not in self._pip:  # kerakli kadrlar bir marta o'qiladi
+            frames = []
+            if Path(it["src"]).suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+                frames.append(cv2.imread(it["src"]))
+            else:
+                cap = cv2.VideoCapture(it["src"])
+                self._pip_fps = cap.get(cv2.CAP_PROP_FPS) or FPS
+                cap.set(cv2.CAP_PROP_POS_MSEC, it.get("start", 0.0) * 1000)
+                for _ in range(int((t1 - t0 + 0.5) * self._pip_fps)):
+                    ok, f = cap.read()
+                    if not ok:
+                        break
+                    frames.append(f)
+                cap.release()
+            if not frames or frames[0] is None:
+                raise SystemExit(f"pip: faylni o'qib bo'lmadi: {it['src']}")
+            self._pip[key] = [Image.fromarray(cv2.cvtColor(cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA),
+                                                           cv2.COLOR_BGR2RGB)).convert("RGBA") for f in frames]
+        frames = self._pip[key]
+        frame = frames[min(int((t - t0) * getattr(self, "_pip_fps", FPS)), len(frames) - 1)]
+
+        B, LBL = 8, 64  # oq ramka va pastdagi yozuv joyi
+        card = rounded_box(w + 2 * B, h + 2 * B + LBL, (255, 255, 255, 255), 26, (0, 0, 0, 40), 2)
+        mask = rounded_box(w, h, (255, 255, 255, 255), 20).split()[3]
+        card.paste(frame, (B, B), mask)
+        d = ImageDraw.Draw(card)
+        cy = B + h + LBL / 2 + 2
+        d.polygon([(B + 14, cy - 13), (B + 14, cy + 13), (B + 36, cy)], fill=self.accent)
+        d.text((B + 48, cy), it.get("label", ""), font=self.f_lbl, fill=(25, 25, 30), anchor="lm")
+        cx, cyc = it.get("pos", [1080 - 60 - (w + 2 * B) // 2, 110 + (h + 2 * B + LBL) // 2])
+        a_in, a_out = ease_out((t - t0) / 0.2), ease_out((t1 - t) / 0.25)
+        scale = ease_back((t - t0) / 0.4) * (0.9 + 0.1 * a_out)
+        paste_scaled(layer, card.rotate(it.get("tilt", -4), resample=Image.BICUBIC, expand=True),
+                     (cx + (1 - a_in) * 120, cyc), scale, min(a_in, a_out))
 
     # --- sarlavha ---
     def title(self, layer, t, it, tl, scene_t0):
