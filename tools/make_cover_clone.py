@@ -1,3 +1,5 @@
+"""Klon videosi muqovasi. Muhim: Instagram profil setkasi 3:4 qilib o'rtadan kesadi,
+shuning uchun matn va kartochka y=240..1680 oralig'ida turishi kerak."""
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageChops, ImageFilter, ImageOps
 W, H = 1080, 1920
@@ -18,17 +20,17 @@ def put(scale, x, y, ghost=False):
     part = ph.crop((box[0] - x, box[1] - y, box[2] - x, box[3] - y))
     bg.paste(ImageChops.multiply(bg.crop(box), part), box[:2])
 
-put(1.25, 330, 560, ghost=True)    # orqadagi klon
-put(1.42, -290, 440)                # asl
+put(1.05, 420, 640, ghost=True)    # orqadagi klon
+put(1.2, -190, 462)                # asl
 d = ImageDraw.Draw(bg)
 B = "LiberationSans-Bold.ttf"
-d.text((W / 2, 250), "RAQAMLI", font=ImageFont.truetype(B, 200), fill=(22, 22, 28), anchor="mm")
-d.rounded_rectangle((200, 365, 880, 525), 36, fill=OR)
-d.text((W / 2, 447), "KLONIM", font=ImageFont.truetype(B, 156), fill=(255, 255, 255), anchor="mm")
-d.rounded_rectangle((690, 640, 1010, 740), 50, fill=OR)
-d.text((850, 690), "1-qadam", font=ImageFont.truetype(B, 56), fill=(255, 255, 255), anchor="mm")
-d.rounded_rectangle((62, 1560, 760, 1755), 26, fill=(250, 248, 246), outline=(225, 220, 215), width=2)
-d.rectangle((62, 1590, 70, 1725), fill=OR)
-d.text((104, 1586), "1 ta rasm", font=ImageFont.truetype(B, 66), fill=(22, 22, 28))
-d.text((106, 1674), "> gapiruvchi video_", font=ImageFont.truetype("DejaVuSansMono-Bold.ttf", 40), fill=OR)
+d.text((W / 2, 345), "RAQAMLI", font=ImageFont.truetype(B, 184), fill=(22, 22, 28), anchor="mm")
+d.rounded_rectangle((220, 455, 860, 605), 34, fill=OR)
+d.text((W / 2, 532), "KLONIM", font=ImageFont.truetype(B, 146), fill=(255, 255, 255), anchor="mm")
+d.rounded_rectangle((700, 655, 1010, 755), 50, fill=OR)
+d.text((855, 705), "1-qadam", font=ImageFont.truetype(B, 56), fill=(255, 255, 255), anchor="mm")
+d.rounded_rectangle((62, 1440, 760, 1635), 26, fill=(250, 248, 246), outline=(225, 220, 215), width=2)
+d.rectangle((62, 1470, 70, 1605), fill=OR)
+d.text((104, 1466), "1 ta rasm", font=ImageFont.truetype(B, 66), fill=(22, 22, 28))
+d.text((106, 1554), "> gapiruvchi video_", font=ImageFont.truetype("DejaVuSansMono-Bold.ttf", 40), fill=OR)
 bg.save(sys.argv[2], quality=92)
