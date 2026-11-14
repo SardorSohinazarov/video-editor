@@ -16,7 +16,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 |---|---|---|---|
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
-| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) | `howclone_script.txt` | render qilinmoqda |
+| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) — [video fayli](media/howclone.mp4) | `howclone_script.txt` | render qilingan |
 | – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
 | – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
