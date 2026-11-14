@@ -53,7 +53,8 @@ def hex_rgb(h: str) -> tuple[int, int, int]:
 
 
 def norm(w: str) -> str:
-    return re.sub(r"[^\w]", "", w.lower().replace("'", "").replace("’", ""))
+    # ' ’ va oʻ/gʻ dagi ʻ belgilari solishtirishda hisobga olinmaydi
+    return re.sub(r"[^\w]|[ʻʼ]", "", w.lower())
 
 
 # ---------------- vaqt yordamchilari ----------------

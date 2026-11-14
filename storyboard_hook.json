@@ -52,8 +52,8 @@
       "from": "Keyingi",
       "layout": "full",
       "items": [
-        {"type": "cta", "at": "obuna", "text": "obuna bo'ling", "click_at": "yubormang",
-         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+        {"type": "cta", "at": "obuna", "text": "obuna boʻling", "click_at": "yubormang",
+         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
       ]
     }
   ]

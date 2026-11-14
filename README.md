@@ -15,11 +15,15 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 | # | Video | Ssenariy | Holati |
 |---|---|---|---|
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
-| 2 | "Klonimni qurayapman: 1-qadam" | `clone_script.txt` | render qilinmoqda |
+| 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
 | 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
+
+<a href="media/clone.mp4"><img src="media/clone.gif" width="180" alt="Ikkinchi video (GIF)"></a>
+
+Ikkinchi videodan parcha: terminal va yorliqlar so'z aytilgan paytda chiqadi.
 
 ## Video qanday yasaladi
 

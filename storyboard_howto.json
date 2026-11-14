@@ -46,7 +46,7 @@
       "layout": "full",
       "items": [
         {"type": "cta", "at": "Izohda", "text": "izohda yozing", "click_at": "unutmang",
-         "button": "Obuna bo'lish", "done": "Obuna bo'lindi"}
+         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
       ]
     }
   ]
