@@ -1,7 +1,15 @@
 {
-  "size": [1080, 1920],
+  "size": [
+    1080,
+    1920
+  ],
   "accent": "#FF7A1A",
-  "replace": {"omnivoys": "OmniVoice", "instol": "install", "gugl": "Google", "kolabda": "Colab'da"},
+  "replace": {
+    "omnivoys": "OmniVoice",
+    "instol": "install",
+    "gugl": "Google",
+    "kolabda": "Colab'da"
+  },
   "scenes": [
     {
       "from": "Bu",
@@ -12,52 +20,182 @@
       "from": "Birinchi",
       "layout": "split",
       "items": [
-        {"type": "rec", "title": "1-qadam: ovoz yozish", "at": "Telefonga", "seconds": 10,
-         "tips": [{"at": "jim", "text": "jim xona"}, {"at": "tabiiy", "text": "tabiiy ohang"}, {"at": "matn", "text": "+ matni"}]}
+        {
+          "type": "rec",
+          "title": "1-qadam: ovoz yozish",
+          "at": "Telefonga",
+          "seconds": 10,
+          "tips": [
+            {
+              "at": "jim",
+              "text": "jim xona"
+            },
+            {
+              "at": "tabiiy",
+              "text": "tabiiy ohang"
+            },
+            {
+              "at": "matn",
+              "text": "+ matni"
+            }
+          ]
+        }
       ]
     },
     {
       "from": "Ikkinchi",
       "layout": "split",
       "items": [
-        {"type": "terminal", "title": "2-qadam: oʻrnatish", "command": "pip install omnivoice",
-         "lines": [
-           {"at": "modelini", "text": "model: OmniVoice"},
-           {"at": "Bitta", "text": "bepul, ochiq kod"},
-           {"at": "instol", "text": "oʻrnatildi"}
-         ]}
+        {
+          "type": "terminal",
+          "title": "2-qadam: oʻrnatish",
+          "command": "pip install omnivoice",
+          "lines": [
+            {
+              "at": "modelini",
+              "text": "model: OmniVoice"
+            },
+            {
+              "at": "Bitta",
+              "text": "bepul, ochiq kod"
+            },
+            {
+              "at": "instol",
+              "text": "oʻrnatildi"
+            }
+          ]
+        }
       ]
     },
     {
       "from": "Uchinchi",
       "layout": "split",
       "items": [
-        {"type": "terminal", "title": "3-qadam: klonlash", "command": "python clone_voice.py",
-         "lines": [
-           {"at": "Yozuvingiz", "text": "namuna: ovozim.wav"},
-           {"at": "matnni", "text": "matn: salom.txt"},
-           {"at": "ovozingizda", "text": "tayyor: klon.wav"}
-         ]}
+        {
+          "type": "terminal",
+          "title": "3-qadam: klonlash",
+          "command": "python clone_voice.py",
+          "lines": [
+            {
+              "at": "Yozuvingiz",
+              "text": "namuna: ovozim.wav"
+            },
+            {
+              "at": "matnni",
+              "text": "matn: salom.txt"
+            },
+            {
+              "at": "ovozingizda",
+              "text": "tayyor: klon.wav"
+            }
+          ]
+        }
       ]
     },
     {
       "from": "Kompyuter",
       "layout": "circle",
       "items": [
-        {"type": "title", "at": "Kompyuter", "text": "Kompyuter kuchsizmi?"},
-        {"type": "pills", "pills": [
-          {"at": "bepul", "text": "bepul"},
-          {"at": "Gugl", "text": "Google Colab"},
-          {"at": "Kolabda", "text": "GPU"}
-        ]}
+        {
+          "type": "title",
+          "at": "Kompyuter",
+          "text": "Kompyuter kuchsizmi?"
+        },
+        {
+          "type": "pills",
+          "pills": [
+            {
+              "at": "bepul",
+              "text": "bepul"
+            },
+            {
+              "at": "Gugl",
+              "text": "Google Colab"
+            },
+            {
+              "at": "Kolabda",
+              "text": "GPU"
+            }
+          ]
+        }
       ]
     },
     {
       "from": "Faqat",
       "layout": "full",
       "items": [
-        {"type": "cta", "at": "Saqlab", "text": "saqlab qoʻying", "click_at": "qoʻying",
-         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
+        {
+          "type": "cta",
+          "at": "Saqlab",
+          "text": "saqlab qoʻying",
+          "click_at": "qoʻying",
+          "button": "Obuna boʻlish",
+          "done": "Obuna boʻlindi"
+        }
+      ]
+    }
+  ],
+  "top": 118,
+  "overlays": [
+    {
+      "type": "voice_badge",
+      "at": "Bu",
+      "until": "Uni",
+      "hit_at": "gapirmayapman",
+      "text": "KLON OVOZ",
+      "pos": [
+        540,
+        1470
+      ]
+    },
+    {
+      "type": "steps",
+      "show_at": "Uch",
+      "steps": [
+        {
+          "at": "Birinchi"
+        },
+        {
+          "at": "Ikkinchi"
+        },
+        {
+          "at": "Uchinchi"
+        }
+      ],
+      "done_at": "Kompyuter",
+      "hide_at": "Faqat",
+      "y": 52
+    },
+    {
+      "type": "pops",
+      "items": [
+        {
+          "at": "bepul",
+          "text": "BEPUL",
+          "dur": 1.1
+        },
+        {
+          "at": "Uch",
+          "text": "3 QADAM",
+          "dur": 1.4
+        },
+        {
+          "at": "oʻn",
+          "text": "10 SONIYA",
+          "dur": 1.4,
+          "tilt": 3
+        },
+        {
+          "at": "Bitta",
+          "text": "BITTA BUYRUQ",
+          "dur": 1.5
+        },
+        {
+          "at": "Oʻzbekchada",
+          "text": "OʻZBEKCHADA HAM",
+          "dur": 1.5,
+          "tilt": 3
+        }
       ]
     }
   ]

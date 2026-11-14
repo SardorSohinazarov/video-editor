@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, timeline, ab, rec, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, ab, rec, pip, steps, pops, voice_badge, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -174,6 +174,9 @@ class Graphics:
         self.f_sub = font("segoeuib.ttf", 70)
         self.f_lbl = font("segoeuib.ttf", 28)
         self.f_ab = font("segoeuib.ttf", 170)
+        self.f_pop = font("segoeuib.ttf", 96)
+        self.f_badge = font("segoeuib.ttf", 44)
+        self.top = 70  # tepadagi oynalar (terminal, rec, timeline) shu y dan boshlanadi
         self.f_tool = font("consola.ttf", 22)
         self._pip = {}
         self.media = {}  # timeline uchun: wave, thumbs, duration, words, chunks, marks (main() to'ldiradi)
@@ -222,7 +225,7 @@ class Graphics:
             last_x, last_y = 84 + d.textlength(shown, font=self.f_mono), y
         if int(t * 2.5) % 2 == 0:
             d.rectangle((last_x + 6, last_y + 4, last_x + 28, last_y + 44), fill=(235, 235, 245))
-        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+        paste_scaled(layer, box, (540, self.top + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
 
     # --- montaj stoli: yo'lakchalar birma-bir paydo bo'ladi ---
     TRACK_COLORS = {"wave": (255, 122, 26), "frames": (255, 255, 255), "words": (80, 220, 120), "subs": (170, 140, 255)}
@@ -289,7 +292,7 @@ class Graphics:
             d = ImageDraw.Draw(box)
             d.line((px, 60, px, 70 + len(it["tracks"]) * ROW - 12), fill=(255, 255, 255), width=3)
             d.polygon([(px - 9, 54), (px + 9, 54), (px, 68)], fill=(255, 255, 255))
-        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+        paste_scaled(layer, box, (540, self.top + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
 
     # --- kadr ichida kichik video/rasm (masalan oldingi videoni ko'rsatish) ---
     def pip(self, layer, t, it, tl, scene_t0):
@@ -421,7 +424,96 @@ class Graphics:
                 d.rounded_rectangle((x, 330, x + tw, 380), 25, fill=(*self.accent, 255))
                 d.text((x + tw / 2, 354), tip["text"], font=self.f_lbl, fill=(255, 255, 255), anchor="mm")
             x += tw + 16
-        paste_scaled(layer, box, (540, 70 + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+        paste_scaled(layer, box, (540, self.top + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
+    # --- qadam ko'rsatkichi: tepada 1-2-3, joriy qadam yonadi, o'tgani belgilanadi ---
+    def steps(self, layer, t, it, tl, scene_t0):
+        t_show = tl.find(it["show_at"])
+        if t < t_show:
+            return
+        times, after = [], t_show
+        for st in it["steps"]:
+            after = tl.find(st["at"], after)
+            times.append(after)
+        t_done = tl.find(it["done_at"], times[-1])
+        t_hide = tl.find(it["hide_at"], t_done)
+        if t >= t_hide + 0.3:
+            return
+        a = min(ease_out((t - t_show) / 0.35), ease_out((t_hide + 0.3 - t) / 0.3))
+        n, R, GAP = len(times), 30, 150
+        W, H = (n - 1) * GAP + 2 * R + 220, 84
+        bar = rounded_box(W, H, (30, 31, 46, 235), 42)
+        d = ImageDraw.Draw(bar)
+        d.text((30, H / 2), "QADAM", font=self.f_lbl, fill=(150, 152, 170), anchor="lm")
+        x0, cy = 190, H / 2
+        for i in range(n - 1):
+            x1, x2 = x0 + i * GAP + R, x0 + (i + 1) * GAP - R
+            d.line((x1 + 6, cy, x2 - 6, cy), fill=(70, 72, 95), width=6)
+            done = t >= (times[i + 1] if i + 1 < n else t_done)
+            if done:
+                k = ease_out((t - times[i + 1]) / 0.4)
+                d.line((x1 + 6, cy, x1 + 6 + (x2 - x1 - 12) * k, cy), fill=self.accent, width=6)
+        for i, ti in enumerate(times):
+            cx = x0 + i * GAP
+            nxt = times[i + 1] if i + 1 < n else t_done
+            if t >= nxt:  # o'tilgan
+                d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=self.accent)
+                draw_check(d, (cx, cy), 13, (255, 255, 255))
+            elif t >= ti:  # joriy
+                pulse = 1 + 0.12 * ease_back((t - ti) / 0.35) * (1 - ease_out((t - ti - 0.35) / 0.3))
+                r = R * pulse
+                d.ellipse((cx - r - 7, cy - r - 7, cx + r + 7, cy + r + 7), outline=(*self.accent, 120), width=4)
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=self.accent)
+                d.text((cx, cy + 1), str(i + 1), font=self.f_lbl, fill=(255, 255, 255), anchor="mm")
+            else:  # hali kelmagan
+                d.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(95, 97, 115), width=4)
+                d.text((cx, cy + 1), str(i + 1), font=self.f_lbl, fill=(150, 152, 170), anchor="mm")
+        paste_scaled(layer, bar, (540, it.get("y", 52) + (1 - a) * -40), 0.95 + 0.05 * a, a)
+
+    # --- otilib chiqadigan kalit so'zlar ---
+    def pops(self, layer, t, it, tl, scene_t0):
+        for pp in it["items"]:
+            t0 = tl.find(pp["at"], pp.get("after", -1.0))
+            dur = pp.get("dur", 1.4)
+            if not (t0 <= t < t0 + dur):
+                continue
+            txt = pp["text"]
+            tw = int(ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(txt, font=self.f_pop))
+            im = rounded_box(tw + 90, 150, (*self.accent, 255), 34)
+            ImageDraw.Draw(im).text(((tw + 90) / 2, 72), txt, font=self.f_pop, fill=(255, 255, 255), anchor="mm")
+            tilt = pp.get("tilt", -3)
+            im = im.rotate(tilt, resample=Image.BICUBIC, expand=True)
+            k_in, k_out = ease_back((t - t0) / 0.3), ease_out((t0 + dur - t) / 0.2)
+            paste_scaled(layer, im, (540, pp.get("y", 1480)), k_in * (0.85 + 0.15 * k_out), min(ease_out((t - t0) / 0.1), k_out))
+
+    # --- hook: "KLON OVOZ" belgisi, ovozga qarab harakatlanadi ---
+    def voice_badge(self, layer, t, it, tl, scene_t0):
+        t0 = tl.find(it["at"])
+        t1 = tl.find(it["until"], t0)
+        if not (t0 <= t < t1 + 0.25):
+            return
+        env = self.media.get("env")
+        level = float(env[min(int(t * 50), len(env) - 1)]) if env is not None and len(env) else 0.0
+        nb, bw = 7, 12
+        label = it.get("text", "KLON OVOZ")
+        tw = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(label, font=self.f_badge)
+        W, H = int(34 + nb * (bw + 7) + 14 + tw + 40), 104  # eni yozuvga qarab
+        im = rounded_box(W, H, (30, 31, 46, 240), 52, (*self.accent, 255), 5)
+        d = ImageDraw.Draw(im)
+        for i in range(nb):
+            h = 10 + (0.3 + 0.7 * abs(math.sin(t * 11 + i * 1.9))) * level * 62
+            x = 34 + i * (bw + 7)
+            d.rounded_rectangle((x, H / 2 - h / 2, x + bw, H / 2 + h / 2), 5, fill=self.accent)
+        d.text((34 + nb * (bw + 7) + 14, H / 2 + 2), label, font=self.f_badge,
+               fill=(255, 255, 255), anchor="lm")
+        hit = 0.0
+        if "hit_at" in it:
+            th = tl.find(it["hit_at"], t0)
+            if th <= t < th + 0.45:
+                hit = math.sin(math.pi * (t - th) / 0.45)
+        a = min(ease_out((t - t0) / 0.25), ease_out((t1 + 0.25 - t) / 0.25))
+        x, y = it.get("pos", [540, 1470])
+        paste_scaled(layer, im, (x, y), ease_back((t - t0) / 0.4) * (1 + 0.18 * hit), a)
 
     # --- sarlavha ---
     def title(self, layer, t, it, tl, scene_t0):
@@ -605,7 +697,9 @@ def main() -> None:
     duration = max(words[-1]["end"] + 1.0, len(frames) / FPS)
     ends = starts[1:] + [duration]
 
-    if any(it["type"] in ("timeline", "ab", "rec") for sc in story["scenes"] for it in sc["items"]):
+    gfx.top = story.get("top", 70)
+    all_items = [it for sc in story["scenes"] for it in sc["items"]] + story.get("overlays", [])
+    if any(it["type"] in ("timeline", "ab", "rec", "voice_badge") for it in all_items):
         marks = []
         for sc, st0 in zip(story["scenes"], starts):
             for it in sc["items"]:
@@ -646,6 +740,8 @@ def main() -> None:
                 gfx.name_card(layer, t, it, tl)
             else:  # grafikalar kamera to'xtagandan keyin chiqadi
                 getattr(gfx, kind)(layer, t, it, tl, starts[i] + (TRANS if i else 0))
+        for it in story.get("overlays", []):  # butun video bo'ylab (sahnaga bog'liq emas)
+            getattr(gfx, it["type"])(layer, t, it, tl, 0.0)
         if sc.get("subtitles", True):
             # Subtitr ostidagi fon och bo'lsa qora matn, aks holda oq matn
             under = img[1650:1760, 240:840]
