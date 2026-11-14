@@ -16,7 +16,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 |---|---|---|---|
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
-| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) | `howclone_script.txt` | ssenariy tayyor |
+| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) | `howclone_script.txt` | render qilinmoqda |
 | – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
 | – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
@@ -107,6 +107,39 @@ Namuna yonida uning aniq matni turadi (`ref2.txt`). Namunani avval `tools/debrea
 `make_voice_clone.py` matnni edge-tts bilan ham o'qitib, vaqtlarni DTW orqali klon ovozga ko'chiradi.
 
 Yangi video uchun ikkita fayl yetarli: `<nom>_script.txt` (matn) va `storyboard_<nom>.json` (sahnalar).
+
+## O'z ovozingizni klonlang (3 qadam)
+
+Bepul va ochiq [OmniVoice](https://github.com/k2-fsa/OmniVoice) modeli 8-12 soniyalik yozuvdan ovozingizni klonlaydi
+va istalgan matnni shu ovozda o'qiydi (o'zbekchada ham). **Faqat o'z ovozingizni yoki rozilik bergan odamnikini klonlang.**
+
+**1-qadam. Ovoz yozing.** Telefonga 8-12 soniya gapiring: jim xonada, tabiiy ohangda. Aytgan gapingizni aynan
+matn qilib `ovozim.txt` ga yozib qo'ying. Telefon odatda `m4a` yozadi, model esa `wav` so'raydi:
+
+```bash
+ffmpeg -i yozuv.m4a -ac 1 -ar 24000 ovozim.wav
+```
+
+**2-qadam. O'rnating** (Python 3.10+):
+
+```bash
+pip install omnivoice
+```
+
+**3-qadam. Klonlang:**
+
+```bash
+python tools/clone_voice.py --ref ovozim.wav --ref-text "Yozuvda aytilgan gap." --text "Salom, bu mening klon ovozim." --out klon.wav
+```
+
+Bilib qo'ying:
+
+- Birinchi ishga tushirishda model yuklanadi (taxminan 3 GB).
+- GPU bo'lmasa ham ishlaydi, lekin sekin: 4 yadroli CPU'da 40 soniyalik ovoz 7-12 daqiqa oladi. Kompyuter kuchsiz bo'lsa,
+  OmniVoice sahifasidagi tayyor Google Colab daftaridan foydalaning (bepul GPU).
+- Ovozda nafas tovushlari ko'p chiqsa, namunani tozalang: `python tools/debreath.py ovozim.wav ovozim_toza.wav` -
+  model namunadagi nafas olish uslubini ham ko'chiradi.
+- O'zbekcha matnda oʻ va gʻ ni `ʻ` belgisi bilan yozing (`o'` emas) - talaffuz to'g'ri chiqadi.
 
 ## Ishlash tartibi (gibrid)
 
