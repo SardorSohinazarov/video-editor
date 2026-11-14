@@ -7,7 +7,7 @@
       "from": "Oldingi",
       "layout": "full",
       "items": [
-        {"type": "pip", "src": "media/intro.mp4", "start": 4.0, "at": "Oldingi", "until": "raqamli", "label": "Oldingi video",
+        {"type": "pip", "src": "media/intro.mp4", "start": 4.0, "cover": "media/intro_cover.jpg", "cover_time": 2.2, "at": "Oldingi", "until": "raqamli", "label": "Oldingi video",
          "width": 250, "pos": [905, 315]}
       ]
     },

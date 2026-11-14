@@ -318,7 +318,14 @@ class Graphics:
             self._pip[key] = [Image.fromarray(cv2.cvtColor(cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA),
                                                            cv2.COLOR_BGR2RGB)).convert("RGBA") for f in frames]
         frames = self._pip[key]
-        frame = frames[min(int((t - t0) * getattr(self, "_pip_fps", FPS)), len(frames) - 1)]
+        cover_t = it.get("cover_time", 1.5) if "cover" in it else 0.0
+        if t - t0 < cover_t:  # avval muqova rasmi, keyin videodan parcha
+            ckey = (it["cover"], w)
+            if ckey not in self._pip:
+                self._pip[ckey] = Image.open(it["cover"]).convert("RGBA").resize((w, h), Image.LANCZOS)
+            frame = self._pip[ckey]
+        else:
+            frame = frames[min(int((t - t0 - cover_t) * getattr(self, "_pip_fps", FPS)), len(frames) - 1)]
 
         B, LBL = 8, 64  # oq ramka va pastdagi yozuv joyi
         card = rounded_box(w + 2 * B, h + 2 * B + LBL, (255, 255, 255, 255), 26, (0, 0, 0, 40), 2)
