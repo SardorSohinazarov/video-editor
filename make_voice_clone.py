@@ -103,7 +103,17 @@ def main() -> None:
 
     paras = [x.strip() for x in Path(a.text).read_text(encoding="utf-8").split("\n") if x.strip()]
     # Har jumla alohida yasaladi: jumlalar orasida model nafas tovushi qo'shmaydi, pauzani o'zimiz qo'yamiz
-    sents = [(pi, x.strip()) for pi, para in enumerate(paras) for x in re.split(r"(?<=[.!?…])\s+", para) if x.strip()]
+    sents = []  # (xatboshi raqami, turi, matn): turi = None (klon) | "robot" | ("real", fayl, boshi, oxiri)
+    for pi, para in enumerate(paras):
+        m = re.match(r"\[(robot|real:[^\]]+)\]\s*(.+)", para)
+        if not m:
+            sents += [(pi, None, x.strip()) for x in re.split(r"(?<=[.!?…])\s+", para) if x.strip()]
+        elif m.group(1) == "robot":
+            sents.append((pi, "robot", m.group(2)))
+        else:  # real:voice_samples/x.wav:0.35-5.05
+            _, f, rng = m.group(1).split(":")
+            st, en = (float(v) for v in rng.split("-"))
+            sents.append((pi, ("real", f, st, en), m.group(2)))
     cuda = torch.cuda.is_available()
     model = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cuda:0" if cuda else "cpu",
                                       dtype=torch.float16 if cuda else torch.float32)
@@ -111,12 +121,21 @@ def main() -> None:
                                              ref_text=Path(a.ref_text_file).read_text(encoding="utf-8").strip())
     audio, words, t0 = [], [], 0.0
     with tempfile.TemporaryDirectory() as tmp:
-        for i, (pi, sent) in enumerate(sents):
+        for i, (pi, kind, sent) in enumerate(sents):
             mp3 = Path(tmp) / f"e{i}.mp3"
             ew = asyncio.run(edge_words(sent, a.voice, mp3))
-            clone = clean(model.generate(text=sent, voice_clone_prompt=prompt, num_step=a.steps, speed=a.speed)[0])
             edge_y, _ = librosa.load(str(mp3), sr=16000)
-            cw = transfer_times(ew, edge_y, librosa.resample(clone, orig_sr=SR, target_sr=16000))
+            if kind == "robot":  # tayyor (edge-tts) ovozning o'zi
+                clone, cw = librosa.resample(edge_y, orig_sr=16000, target_sr=SR), ew
+            else:
+                if kind:  # haqiqiy yozuvdan bo'lak
+                    clone = clean(librosa.load(kind[1], sr=SR, offset=kind[2], duration=kind[3] - kind[2])[0])
+                else:
+                    clone = clean(model.generate(text=sent, voice_clone_prompt=prompt, num_step=a.steps,
+                                                 speed=a.speed)[0])
+                cw = transfer_times(ew, edge_y, librosa.resample(clone, orig_sr=SR, target_sr=16000))
+            clone = (clone * min(0.1 / (np.sqrt(np.mean(clone ** 2)) + 1e-9), 0.97 / (np.abs(clone).max() + 1e-9))
+                     ).astype(np.float32)  # hamma bo'lak bir xil balandlikda
             words += [{"word": w["word"], "start": round(t0 + w["start"], 3), "end": round(t0 + w["end"], 3)} for w in cw]
             last = i + 1 == len(sents)
             gap = 0.0 if last else (GAP_PARA if sents[i + 1][0] != pi else GAP_SENT)

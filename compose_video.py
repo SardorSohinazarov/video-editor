@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, timeline, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, ab, pip, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -173,6 +173,7 @@ class Graphics:
         self.f_sym = font("seguisym.ttf", 40)
         self.f_sub = font("segoeuib.ttf", 70)
         self.f_lbl = font("segoeuib.ttf", 28)
+        self.f_ab = font("segoeuib.ttf", 170)
         self.f_tool = font("consola.ttf", 22)
         self._pip = {}
         self.media = {}  # timeline uchun: wave, thumbs, duration, words, chunks, marks (main() to'ldiradi)
@@ -340,6 +341,43 @@ class Graphics:
         scale = ease_back((t - t0) / 0.4) * (0.9 + 0.1 * a_out)
         paste_scaled(layer, card.rotate(it.get("tilt", -4), resample=Image.BICUBIC, expand=True),
                      (cx + (1 - a_in) * 120, cyc), scale, min(a_in, a_out))
+
+    # --- A/B taqqoslash: ikki kartochka, gapirayotgani jonlanadi ---
+    def ab(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        ta = max(tl.find(it["a_at"], scene_t0 - 1), scene_t0)
+        tb = tl.find(it["b_at"], ta + 0.01)
+        tq = tl.find(it["ask_at"], tb)
+        env = self.media.get("env")
+        level = float(env[min(int(t * 50), len(env) - 1)]) if env is not None and len(env) else 0.0
+        W, H, CW = 940, 400, 450
+        box = Image.new("RGBA", (W, H + 40), (0, 0, 0, 0))
+        for k, (letter, t_on, t_off) in enumerate([("A", ta, tb), ("B", tb, tq)]):
+            active, asked = t_on <= t < t_off, t >= tq
+            lit = active or asked
+            card = rounded_box(CW, H, (30, 31, 46, 245), 30, (*self.accent, 255) if lit else (70, 72, 95, 255), 8 if lit else 3)
+            d = ImageDraw.Draw(card)
+            d.text((CW / 2, 120), letter, font=self.f_ab, fill=(255, 255, 255) if lit or t < ta else (120, 122, 140), anchor="mm")
+            if asked:
+                bob = 6 * math.sin((t - tq) * 6 + k * 1.6)
+                d.text((CW / 2, 300 + bob), "?", font=self.f_head, fill=self.accent, anchor="mm")
+            else:  # ekvalayzer: faqat gapirayotgan kartochkada harakatlanadi
+                n, bw = 13, 18
+                x0 = CW / 2 - (n * bw + (n - 1) * 8) / 2
+                for i in range(n):
+                    amp = (0.25 + 0.75 * abs(math.sin(t * 9 + i * 1.7))) * level if active else 0.0
+                    h = 8 + amp * 150
+                    col = (*self.accent, 255) if active else (70, 72, 95, 255)
+                    d.rounded_rectangle((x0 + i * (bw + 8), 300 - h / 2, x0 + i * (bw + 8) + bw, 300 + h / 2), 6, fill=col)
+            scale = 1.0 + (0.04 * ease_out((t - t_on) / 0.2) if active else 0.0)
+            paste_scaled(box, card, (CW / 2 + k * (W - CW), 20 + H / 2), scale, 1.0)
+        paste_scaled(layer, box, (540, 50 + (H + 40) / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+        if "question" in it and t >= tq:
+            im = Image.new("RGBA", (1000, 110), (0, 0, 0, 0))
+            ImageDraw.Draw(im).text((500, 55), it["question"], font=self.f_pill, fill=(25, 25, 30), anchor="mm")
+            paste_scaled(layer, im, (540, 540), ease_back((t - tq) / 0.4), ease_out((t - tq) / 0.2))
 
     # --- sarlavha ---
     def title(self, layer, t, it, tl, scene_t0):
@@ -523,7 +561,7 @@ def main() -> None:
     duration = max(words[-1]["end"] + 1.0, len(frames) / FPS)
     ends = starts[1:] + [duration]
 
-    if any(it["type"] == "timeline" for sc in story["scenes"] for it in sc["items"]):
+    if any(it["type"] in ("timeline", "ab") for sc in story["scenes"] for it in sc["items"]):
         marks = []
         for sc, st0 in zip(story["scenes"], starts):
             for it in sc["items"]:
@@ -531,7 +569,8 @@ def main() -> None:
                     if "at" in sub:
                         marks.append(tl.find(sub["at"], st0 - 1))
         gfx.media = {"wave": audio_envelope(args.audio), "thumbs": frame_thumbs(frames), "duration": words[-1]["end"],
-                     "words": words, "chunks": chunks, "marks": sorted(set(marks))}
+                     "words": words, "chunks": chunks, "marks": sorted(set(marks)),
+                     "env": np.array(audio_envelope(args.audio, bars=int(duration * 50)))}
 
     def scene_at(t):
         for i in range(len(starts)):
