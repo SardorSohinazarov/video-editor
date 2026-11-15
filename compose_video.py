@@ -7,7 +7,7 @@ Kirish:
 - ssenariy (storyboard_*.json): har sahna qaysi so'zdan boshlanadi, kadr ko'rinishi va grafikalar.
 
 Kadr ko'rinishlari: full (yaqin plan), split (tepada grafika, pastda odam), circle (doira avatar).
-Grafikalar: name_card, terminal, timeline, ab, rec, pip, steps, pops, voice_badge, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
+Grafikalar: name_card, terminal, timeline, ab, rec, pip, steps, pops, voice_badge, tts, summary, title, pills, cta; butun video bo'ylab so'zma-so'z subtitr.
 """
 
 import argparse
@@ -175,6 +175,9 @@ class Graphics:
         self.f_lbl = font("segoeuib.ttf", 28)
         self.f_ab = font("segoeuib.ttf", 170)
         self.f_pop = font("segoeuib.ttf", 96)
+        self.f_mono_s = font("consola.ttf", 30)
+        self.f_sum = font("segoeuib.ttf", 40)
+        self.f_mono_m = font("consolab.ttf", 36)
         self.f_badge = font("segoeuib.ttf", 44)
         self.top = 70  # tepadagi oynalar (terminal, rec, timeline) shu y dan boshlanadi
         self.f_tool = font("consola.ttf", 22)
@@ -515,6 +518,103 @@ class Graphics:
         x, y = it.get("pos", [540, 1470])
         paste_scaled(layer, im, (x, y), ease_back((t - t0) / 0.4) * (1 + 0.18 * hit), a)
 
+    # --- 3-qadam: namuna + matn -> model -> klon ovoz ---
+    def tts(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        f = lambda k: max(tl.find(it[k], scene_t0 - 1), scene_t0)
+        tA, tB, tC, tD = f("ref_at"), f("text_at"), f("model_at"), f("out_at")
+        W, H = 940, 400
+        box = rounded_box(W, H, (30, 31, 46, 245), 26)
+        d = ImageDraw.Draw(box)
+        for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+            d.ellipse((30 + i * 44, 22, 30 + i * 44 + 24, 46), fill=c)
+        d.text((W / 2, 34), it.get("title", "klonlash"), font=self.f_small, fill=(150, 152, 170), anchor="mm")
+        dim, white, acc = (70, 72, 95), (235, 235, 245), self.accent
+        env = self.media.get("env")
+        wave = lambda i: float(env[(i * 37 + 11) % len(env)]) if env is not None and len(env) else 0.5
+
+        # chap: namuna (ovozim.wav) va matn
+        on = t >= tA
+        d.rounded_rectangle((36, 74, 420, 140), 18, fill=(44, 46, 66), outline=acc if on else dim, width=3)
+        for i in range(9):
+            h = 6 + (wave(i) * 34 if on else 0)
+            d.rounded_rectangle((56 + i * 13, 107 - h / 2, 64 + i * 13, 107 + h / 2), 3, fill=acc if on else dim)
+        d.text((190, 107), it.get("ref_name", "ovozim.wav"), font=self.f_mono_s, fill=white if on else dim, anchor="lm")
+        on = t >= tB
+        d.rounded_rectangle((36, 156, 420, 290), 18, fill=(44, 46, 66), outline=acc if on else dim, width=3)
+        if on:
+            full = it.get("text", "Salom! Bu mening\nklon ovozim.")
+            shown = full[:int((t - tB) * 20)]
+            d.multiline_text((56, 174), shown + ("_" if int(t * 2.5) % 2 == 0 else ""), font=self.f_mono_s,
+                             fill=white, spacing=10)
+        else:
+            d.text((56, 174), it.get("text_name", "matn.txt"), font=self.f_mono_s, fill=dim)
+
+        # o'rta: model
+        on = t >= tC
+        cx, cy = 492, 182
+        d.line((432, cy, 540, cy), fill=acc if on else dim, width=6)
+        d.polygon([(540, cy - 16), (562, cy), (540, cy + 16)], fill=acc if on else dim)
+        d.text((cx, cy - 46), "AI", font=self.f_lbl, fill=white if on else dim, anchor="mm")
+        if on and t < tD:
+            for i in range(3):
+                k = 0.5 + 0.5 * math.sin((t - tC) * 9 - i * 1.2)
+                d.ellipse((cx - 30 + i * 22, cy + 30, cx - 18 + i * 22, cy + 42), fill=(*acc, int(90 + 165 * k)))
+
+        # o'ng: klon ovoz
+        on = t >= tD
+        d.rounded_rectangle((574, 74, 904, 290), 18, fill=(44, 46, 66), outline=acc if on else dim, width=3)
+        n = 16
+        shown = int(n * ease_out((t - tD) / 1.2)) if on else 0
+        for i in range(n):
+            h = 8 + (wave(i + 40) * 100 if i < shown else 0)
+            d.rounded_rectangle((600 + i * 18, 160 - h / 2, 610 + i * 18, 160 + h / 2), 4, fill=acc if i < shown else dim)
+        d.text((600, 250), it.get("out_name", "klon.wav"), font=self.f_mono_s, fill=white if on else dim, anchor="lm")
+        if on and t >= tD + 1.2:
+            d.ellipse((846, 232, 882, 268), fill=(39, 201, 63))
+            draw_check(d, (864, 250), 10, (255, 255, 255))
+
+        # pastki holat qatori
+        if t >= tC:
+            k = min((t - tC) / max(tD - tC, 0.3), 1.0)
+            d.rounded_rectangle((36, 330, 904, 342), 6, fill=(70, 72, 95))
+            d.rounded_rectangle((36, 330, 36 + 868 * k, 342), 6, fill=acc)
+            msg = it.get("done", "tayyor: sizning ovozingizda") if t >= tD else it.get("busy", "OmniVoice ishlayapti...")
+            d.text((36, 372), msg, font=self.f_tool, fill=(150, 152, 170), anchor="lm")
+        paste_scaled(layer, box, (540, self.top + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
+    # --- oxirida yig'ma ro'yxat ---
+    def summary(self, layer, t, it, tl, scene_t0):
+        p = ease_out((t - scene_t0) / 0.35)
+        if p <= 0:
+            return
+        W, H = 940, 470
+        box = rounded_box(W, H, (30, 31, 46, 245), 26)
+        d = ImageDraw.Draw(box)
+        t_warn = max(tl.find(it["warn_at"], scene_t0 - 1), scene_t0)
+        if t >= t_warn:
+            tw = d.textlength(it["warn"], font=self.f_badge)
+            k = ease_out((t - t_warn) / 0.3)
+            d.rounded_rectangle((36, 30, 36 + tw + 100, 104), 37, fill=(*self.accent, int(255 * k)))
+            d.ellipse((52, 45, 96, 89), fill=(255, 255, 255))
+            d.text((74, 67), "!", font=self.f_badge, fill=self.accent, anchor="mm")
+            d.text((112, 68), it["warn"], font=self.f_badge, fill=(255, 255, 255), anchor="lm")
+        y = 140
+        for i, ln in enumerate(it["lines"]):
+            ti = (max(tl.find(ln["at"], scene_t0 - 1), scene_t0) if "at" in ln
+                  else t_warn + it.get("first", 0.5) + i * it.get("stagger", 0.45))
+            if t >= ti:
+                k = ease_out((t - ti) / 0.3)
+                x = 36 + (1 - k) * 40
+                d.ellipse((x, y, x + 48, y + 48), fill=(*self.accent, int(255 * k)))
+                draw_check(d, (x + 24, y + 24), 12, (255, 255, 255))
+                fnt = self.f_mono_m if ln.get("mono") else self.f_sum
+                d.text((x + 70, y + 25), ln["text"], font=fnt, fill=(235, 235, 245, int(255 * k)), anchor="lm")
+            y += 76
+        paste_scaled(layer, box, (540, self.top + H / 2 + (1 - p) * 60), 0.92 + 0.08 * p, p)
+
     # --- sarlavha ---
     def title(self, layer, t, it, tl, scene_t0):
         t0 = max(tl.find(it["at"], scene_t0 - 1), scene_t0)
@@ -699,7 +799,7 @@ def main() -> None:
 
     gfx.top = story.get("top", 70)
     all_items = [it for sc in story["scenes"] for it in sc["items"]] + story.get("overlays", [])
-    if any(it["type"] in ("timeline", "ab", "rec", "voice_badge") for it in all_items):
+    if any(it["type"] in ("timeline", "ab", "rec", "voice_badge", "tts") for it in all_items):
         marks = []
         for sc, st0 in zip(story["scenes"], starts):
             for it in sc["items"]:

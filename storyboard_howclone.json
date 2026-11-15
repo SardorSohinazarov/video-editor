@@ -72,23 +72,13 @@
       "layout": "split",
       "items": [
         {
-          "type": "terminal",
+          "type": "tts",
           "title": "3-qadam: klonlash",
-          "command": "python clone_voice.py",
-          "lines": [
-            {
-              "at": "Yozuvingiz",
-              "text": "namuna: ovozim.wav"
-            },
-            {
-              "at": "matnni",
-              "text": "matn: salom.txt"
-            },
-            {
-              "at": "ovozingizda",
-              "text": "tayyor: klon.wav"
-            }
-          ]
+          "ref_at": "Yozuvingiz",
+          "text_at": "matnni",
+          "model_at": "model",
+          "out_at": "ovozingizda",
+          "text": "Salom! Bu mening\nklon ovozim."
         }
       ]
     },
@@ -122,8 +112,30 @@
     },
     {
       "from": "Faqat",
-      "layout": "full",
+      "layout": "split",
       "items": [
+        {
+          "type": "summary",
+          "warn_at": "Faqat",
+          "warn": "Faqat oʻz ovozingizni!",
+          "lines": [
+            {
+              "text": "10 soniya ovoz + matni"
+            },
+            {
+              "text": "pip install omnivoice",
+              "mono": true
+            },
+            {
+              "text": "namuna + matn → klon.wav",
+              "mono": true
+            },
+            {
+              "at": "izohda",
+              "text": "Kod: birinchi izohda"
+            }
+          ]
+        },
         {
           "type": "cta",
           "at": "Saqlab",

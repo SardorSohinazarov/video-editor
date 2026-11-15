@@ -77,7 +77,9 @@ Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
 | 23-29 s | "Hammasi" | `circle` — doira avatar | sarlavha va yorliqlar |
 | 29-38 s | "Lekin" | `full` | obuna tugmasi, so'z aytilganda bosiladi |
 
-Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `rec`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `rec`, `tts`, `summary`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Butun video bo'ylab turadigan elementlar storyboard'dagi `overlays` ro'yxatiga yoziladi: `steps` (qadam ko'rsatkichi),
+`pops` (otilib chiqadigan kalit so'zlar), `voice_badge` (hook belgisi).
 `compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
 
 TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi
