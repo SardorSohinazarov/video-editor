@@ -80,6 +80,10 @@ Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
 Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `rec`, `tts`, `summary`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
 Butun video bo'ylab turadigan elementlar storyboard'dagi `overlays` ro'yxatiga yoziladi: `steps` (qadam ko'rsatkichi),
 `pops` (otilib chiqadigan kalit so'zlar), `voice_badge` (hook belgisi).
+`punches` — muhim so'zda kameraning yuzga keskin yaqinlashishi (`split` ko'rinishida ishlamaydi).
+`sound` — tovush: grafikalar chiqqanda effektlar (whoosh, pop, tick, click) va fon musiqasi, ovoz paytida musiqa
+avtomatik pasayadi. Hammasi `tools/soundtrack.py` da kod bilan yasaladi; o'z musiqangiz uchun `"music": "fayl.mp3"`,
+o'chirish uchun `"music": false` yoki `"sfx": false`.
 `compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
 
 TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi

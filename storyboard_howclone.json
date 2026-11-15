@@ -210,5 +210,31 @@
         }
       ]
     }
+  ],
+  "sound": {
+    "sfx": true,
+    "sfx_db": -12,
+    "music": true,
+    "music_db": -20,
+    "duck_db": -8,
+    "bpm": 96
+  },
+  "punches": [
+    {
+      "at": "gapirmayapman",
+      "amount": 0.14,
+      "dur": 1.0,
+      "boom": false
+    },
+    {
+      "at": "bepul",
+      "amount": 0.1,
+      "dur": 0.8
+    },
+    {
+      "at": "Gugl",
+      "amount": 0.1,
+      "dur": 0.9
+    }
   ]
 }

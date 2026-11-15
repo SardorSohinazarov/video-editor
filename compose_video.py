@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 import cv2
@@ -739,6 +740,57 @@ def frame_thumbs(frames: list, n: int = 11, size: int = 58) -> list:
     return out
 
 
+def sound_events(story: dict, tl, starts: list) -> list:
+    """Grafikalar paydo bo'ladigan paytlar -> tovush effekti turi (whoosh/pop/tick/click/boom)."""
+    ev = []
+    f = lambda w, after=-1.0: tl.find(w, after)
+    for i, (sc, st) in enumerate(zip(story["scenes"], starts)):
+        if i:
+            ev.append((st, "whoosh"))
+        for it in sc["items"]:
+            k, a0 = it["type"], st - 1
+            if k in ("title", "pip"):
+                ev.append((max(f(it["at"], a0), st), "pop" if k == "title" else "whoosh"))
+            for key in ("lines", "pills", "tips", "tracks"):
+                for x in it.get(key, []):
+                    if "at" in x:
+                        ev.append((max(f(x["at"], a0), st), "tick" if key != "pills" else "pop"))
+            if k == "cta":
+                t0 = f(it["at"], a0)
+                ev += [(t0, "whoosh"), (f(it["click_at"], t0), "click")]
+            if k == "tts":
+                ev += [(max(f(it[x], a0), st), "tick") for x in ("ref_at", "text_at", "model_at")]
+                ev.append((max(f(it["out_at"], a0), st), "pop"))
+            if k == "summary":
+                tw = max(f(it["warn_at"], a0), st)
+                ev.append((tw, "pop"))
+                for j, ln in enumerate(it["lines"]):
+                    ev.append((max(f(ln["at"], a0), st) if "at" in ln else tw + it.get("first", 0.5) + j * it.get("stagger", 0.45), "tick"))
+    for it in story.get("overlays", []):
+        k = it["type"]
+        if k == "voice_badge":
+            t0 = f(it["at"])
+            ev.append((t0, "pop"))
+            if "hit_at" in it:
+                ev.append((f(it["hit_at"], t0), "boom"))
+        if k == "steps":
+            t = f(it["show_at"])
+            ev.append((t, "whoosh"))
+            for st_ in it["steps"]:
+                t = f(st_["at"], t)
+                ev.append((t, "tick"))
+        if k == "pops":
+            ev += [(f(x["at"], x.get("after", -1.0)), "pop") for x in it["items"]]
+    for pu in story.get("punches", []):
+        ev.append((f(pu["at"], pu.get("after", -1.0)), "boom" if pu.get("boom") else "whoosh"))
+    ev.sort()
+    out = []
+    for t, k in ev:  # bir-biriga juda yaqin tovushlarni tashlab yuborish
+        if not out or t - out[-1][0] > 0.09:
+            out.append((t, k))
+    return out
+
+
 def make_chunks(words: list[dict], max_chars: int = 20, gap: float = 0.35) -> list[dict]:
     """So'zlarni subtitr bo'laklariga ajratish (pauza yoki uzunlik bo'yicha)."""
     chunks, cur = [], []
@@ -810,6 +862,8 @@ def main() -> None:
                      "words": words, "chunks": chunks, "marks": sorted(set(marks)),
                      "env": np.array(audio_envelope(args.audio, bars=int(duration * 50)))}
 
+    punches = [(pu, tl.find(pu["at"], pu.get("after", -1.0))) for pu in story.get("punches", [])]
+
     def scene_at(t):
         for i in range(len(starts)):
             if starts[i] <= t < ends[i]:
@@ -831,6 +885,12 @@ def main() -> None:
             # shunda rasmning kesilgan chetlari ko'rinmaydi
             ar = ease_out(lin) if target_r < prev[5] else lin ** 2
             cam[5] = prev[5] + (target_r - prev[5]) * ar
+        if sc["layout"] != "split":  # kamera zarbasi: muhim so'zda yuzga keskin yaqinlashish
+            for pu, tp in punches:
+                if tp <= t < tp + pu.get("dur", 0.9):
+                    x = (t - tp) / pu.get("dur", 0.9)
+                    cam = cam.copy()
+                    cam[0] *= 1 + pu.get("amount", 0.12) * min(ease_out(x / 0.15), 1.0) * (1 - ease_in_out(max(x - 0.55, 0) / 0.45))
         img = render_camera(frame, size, bg, accent, cam)
 
         layer = Image.new("RGBA", size, (0, 0, 0, 0))
@@ -861,7 +921,17 @@ def main() -> None:
         return
 
     n = int(duration * FPS)
-    proc = ffmpeg_writer(size[0], size[1], FPS, args.audio, args.out)
+    audio_out = args.audio
+    snd = story.get("sound")
+    if snd:  # tovush effektlari + fon musiqasi
+        import tempfile
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+        import soundtrack
+        audio_out = str(Path(tempfile.gettempdir()) / f"mix_{Path(args.out).stem}.wav")
+        events = sound_events(story, tl, starts)
+        soundtrack.build(args.audio, events, duration, audio_out, snd)
+        print(f"Tovush: {len(events)} effekt, musiqa: {snd.get('music', True)}", flush=True)
+    proc = ffmpeg_writer(size[0], size[1], FPS, audio_out, args.out)
     for fi in range(n):
         proc.stdin.write(render(fi / FPS).tobytes())
         if (fi + 1) % 100 == 0:
