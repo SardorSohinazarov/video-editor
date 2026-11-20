@@ -197,7 +197,10 @@ class Montage:
     # ---------- sahnalar ----------
     def typing(self, img, d, t, sc, t0, t1):
         p = ease_out((t - t0) / 0.3)
-        text_c(d, (self.W / 2, 560 - 40 * (1 - p)), sc["header"], self.f_head, WHITE + (int(255 * p),))
+        f = self.f_head
+        if f.getlength(sc["header"]) > self.W - 120:  # uzun sarlavha ekranga sig'sin
+            f = font("segoeuib.ttf", int(96 * (self.W - 120) / f.getlength(sc["header"])))
+        text_c(d, (self.W / 2, 560 - 40 * (1 - p)), sc["header"], f, WHITE + (int(255 * p),))
         if sc.get("sub"):
             text_c(d, (self.W / 2, 670), sc["sub"], self.f_sub, MUTED + (int(255 * p),))
         box = self.terminal_box(t, sc, 1100)
@@ -250,6 +253,80 @@ class Montage:
             y = 120 + i * 160 + card.height / 2
             x = self.W / 2 + rng.uniform(-shake, shake)
             paste_scaled(img, card, (x, y - 120 * (1 - q)), 0.85 + 0.15 * q, clamp((t - n["t"]) / 0.12))
+
+    def wrap(self, text, f, max_w) -> list:
+        lines, cur = [], ""
+        for w in text.split():
+            nxt = (cur + " " + w).strip()
+            if cur and f.getlength(nxt) > max_w:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = nxt
+        return lines + ([cur] if cur else [])
+
+    def feed(self, img, d, t, sc, t0, t1):
+        """Ijtimoiy tarmoq lentasi: yangi xabar tepadan chiqadi, eskilari pastga suriladi."""
+        p = ease_out((t - t0) / 0.3)
+        d.text((60, 130), sc["header"], font=self.f_title, fill=WHITE + (int(255 * p),), anchor="ls")
+        d.text((self.W - 60, 130), sc.get("clock", ""), font=self.f_sub, fill=MUTED + (int(255 * p),), anchor="rs")
+        posts = [x for x in sc["posts"] if t >= x["t"]]
+        if not posts:
+            return
+        step = 290
+        newest = posts[-1]
+        shift = ease_out((t - newest["t"]) / 0.3)
+        for k, post in enumerate(reversed(posts)):  # k=0 eng yangisi
+            card = self.post_card(post)
+            # Hammasi bir tasma kabi pastga suriladi, yangisi tepadan kirib keladi
+            y = 190 + (k - 1 + shift) * step + card.height / 2
+            if y - card.height / 2 < self.H:
+                paste_scaled(img, card, (self.W / 2, y))
+        img.paste(self.bg.crop((0, 0, self.W, 175)), (0, 0))  # sarlavha ostidagi joy toza qoladi
+
+    def post_card(self, post) -> Image.Image:
+        W, H = 960, 270
+        card = rounded(W, H, (30, 32, 48, 255), 30, (255, 255, 255, 22), 2)
+        d = ImageDraw.Draw(card)
+        c = hex_rgb(post.get("color", "#E5484D"))
+        d.ellipse((30, 26, 100, 96), fill=c)
+        text_c(d, (65, 61), post["source"][0], self.f_note_t, (255, 255, 255))
+        d.text((120, 32), post["source"], font=self.f_note_t, fill=WHITE)
+        d.text((120, 80), post.get("meta", "1 soat oldin"), font=self.f_note_app, fill=MUTED)
+        if post.get("tag"):
+            tw = d.textlength(post["tag"], font=self.f_note_app) + 36
+            d.rounded_rectangle((W - 30 - tw, 34, W - 30, 82), 24, fill=RED)
+            d.text((W - 30 - tw / 2, 58), post["tag"], font=self.f_note_app, fill=(255, 255, 255), anchor="mm")
+        y = 130
+        for ln in self.wrap(post["text"], self.f_note_t, W - 70)[:2]:
+            d.text((32, y), ln, font=self.f_note_t, fill=WHITE)
+            y += 56
+        return card
+
+    def ask(self, img, d, t, sc, t0, t1):
+        """Tomoshabinga savol: qatorlar zarblarda chiqadi, pastda avatar o'ylab turadi."""
+        img.alpha_composite(vgradient(self.size, (14, 22, 48), (8, 8, 14)))
+        d2 = ImageDraw.Draw(img)
+        y = sc.get("top", 330)
+        for ln in sc["lines"]:
+            if t < ln["t"]:
+                break
+            f = {"small": self.f_sub, "big": self.f_huge}.get(ln.get("style"), self.f_title)
+            color = self.accent if ln.get("accent") else (MUTED if ln.get("style") == "small" else WHITE)
+            q = ease_back((t - ln["t"]) / 0.3)
+            for row in self.wrap(ln["text"], f, self.W - 120):
+                lay = Image.new("RGBA", (self.W, int(f.size * 1.5)), (0, 0, 0, 0))
+                text_c(ImageDraw.Draw(lay), (self.W / 2, lay.height / 2), row, f, color)
+                paste_scaled(img, lay, (self.W / 2, y + lay.height / 2), 0.8 + 0.2 * q, clamp((t - ln["t"]) / 0.12))
+                y += int(f.size * 1.25)
+            y += 30
+        cy = sc.get("avatar_y", 1450)
+        ring_r = 200 + 10 * self.beat_pulse(t)
+        d2.ellipse((self.W / 2 - ring_r, cy - ring_r, self.W / 2 + ring_r, cy + ring_r), outline=self.accent, width=8)
+        if self.photo is not None:
+            paste_scaled(img, self.photo, (self.W / 2, cy), 360 / self.photo.width)
+        if sc.get("caption"):
+            text_c(d2, (self.W / 2, cy + 270), sc["caption"], self.f_sub, MUTED)
 
     def fire_layer(self, t, heat) -> Image.Image:
         H = self.H

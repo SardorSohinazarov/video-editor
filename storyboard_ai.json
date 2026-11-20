@@ -1,0 +1,63 @@
+{
+  "_izoh": "AI ishingizni oladimi? — lentadagi qo'rqituvchi yangiliklardan so'ng dasturchiga savol. Musiqa storyboard_juma.json bilan bir xil; vaqtlar uning kuchli zarblariga moslangan: 2.53, 5.92, 8.42, 10.91, 11.87, 12.86; 16.0-16.86 pauza; musiqa 18.0 da tugaydi.",
+  "size": [1080, 1920],
+  "fps": 30,
+  "accent": "#FF7A1A",
+  "beats": {"start": 0.10, "step": 0.2885},
+  "scenes": [
+    {
+      "start": 0.0, "type": "feed",
+      "header": "Lenta", "clock": "02:14",
+      "posts": [
+        {"t": 0.10, "source": "Texno Yangiliklar", "meta": "12 daqiqa oldin", "color": "#3B82F6", "tag": "TREND",
+         "text": "AI endi butun ilovani 5 daqiqada yozadi"},
+        {"t": 1.02, "source": "IT Dunyosi", "meta": "1 soat oldin", "color": "#8B5CF6",
+         "text": "Yirik kompaniya 1 200 dasturchini ishdan boʻshatdi"},
+        {"t": 1.95, "source": "Kelajak Kanali", "meta": "2 soat oldin", "color": "#E5484D", "tag": "SHOK",
+         "text": "2030-yilgacha junior dasturchi kasbi yoʻqoladi"},
+        {"t": 2.53, "source": "Startap Xabarlari", "meta": "3 soat oldin", "color": "#10B981",
+         "text": "AI agent bir kunda 3 oylik ishni tugatdi"},
+        {"t": 3.14, "source": "Motivatsiya", "meta": "5 soat oldin", "color": "#F59E0B",
+         "text": "Dasturlashni oʻrganishga endi kech"},
+        {"t": 4.03, "source": "Texno Yangiliklar", "meta": "kecha", "color": "#3B82F6", "tag": "TREND",
+         "text": "«Kod yozishni oʻrganmang» — mashhur bloger"}
+      ]
+    },
+    {
+      "start": 4.73, "type": "ask",
+      "photo": "photo.jpg", "caption": "lentani aylantirib oʻtirgan dasturchi",
+      "lines": [
+        {"t": 4.80, "style": "small", "text": "Dasturchi, sizga bitta savol:"},
+        {"t": 5.92, "style": "big", "text": "AI ishingizni oladimi?"},
+        {"t": 8.42, "style": "small", "text": "yoki..."},
+        {"t": 10.91, "accent": true, "text": "AI'dan foydalanadigan dasturchi"},
+        {"t": 11.87, "accent": true, "text": "oladimi?"}
+      ]
+    },
+    {
+      "start": 13.07, "type": "alarm",
+      "text": "SIZ-CHI?", "sub": "Lentani aylantiryapsizmi,\nyoki oʻrganyapsizmi?"
+    },
+    {
+      "start": 14.77, "type": "typing",
+      "header": "Oʻrganayotgan dasturchi", "sub": "",
+      "title": "~/loyiha",
+      "lines": [
+        {"t": 14.85, "kind": "cmd", "text": "ai \"toʻlov tizimini yoz\""},
+        {"t": 15.60, "kind": "ok", "text": "3 ta fayl · 12 s"}
+      ]
+    },
+    {
+      "start": 15.99, "type": "pause",
+      "text": "lekin"
+    },
+    {
+      "start": 16.86, "type": "success",
+      "title": "AI kod yozadi", "sub": "muammoni tushunadigan esa — siz"
+    },
+    {
+      "start": 18.00, "type": "outro",
+      "kicker": "Savol sizga", "text": "AI ishingizni\noladimi?", "button": "Izohda yozing", "button_at": 18.6
+    }
+  ]
+}
