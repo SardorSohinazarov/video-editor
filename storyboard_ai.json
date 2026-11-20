@@ -1,5 +1,5 @@
 {
-  "_izoh": "AI ishingizni oladimi? — lentadagi qo'rqituvchi yangiliklardan so'ng dasturchiga savol. Musiqa storyboard_juma.json bilan bir xil; vaqtlar uning kuchli zarblariga moslangan: 2.53, 5.92, 8.42, 10.91, 11.87, 12.86; 16.0-16.86 pauza; musiqa 18.0 da tugaydi.",
+  "_izoh": "AI ishingizni oladimi? — lentadagi qo'rqituvchi yangiliklardan so'ng dasturchiga savol, ikki xil dasturchi solishtiriladi, oxirida izohga so'rovnoma. Musiqa storyboard_juma.json bilan bir xil; kuchli zarblar: 2.53, 5.92, 8.42, 10.91, 11.87, 12.86; 16.0-16.86 pauza; musiqa 18.0 da tugaydi.",
   "size": [1080, 1920],
   "fps": 30,
   "accent": "#FF7A1A",
@@ -9,30 +9,42 @@
       "start": 0.0, "type": "feed",
       "header": "Lenta", "clock": "02:14",
       "posts": [
-        {"t": 0.10, "source": "Texno Yangiliklar", "meta": "12 daqiqa oldin", "color": "#3B82F6", "tag": "TREND",
+        {"t": 0.10, "source": "Texno Yangiliklar", "meta": "12 daqiqa oldin · 1,2 mln koʻrish", "color": "#3B82F6", "tag": "TREND",
          "text": "AI endi butun ilovani 5 daqiqada yozadi"},
-        {"t": 1.02, "source": "IT Dunyosi", "meta": "1 soat oldin", "color": "#8B5CF6",
+        {"t": 1.02, "source": "IT Dunyosi", "meta": "1 soat oldin · 860 ming koʻrish", "color": "#8B5CF6",
          "text": "Yirik kompaniya 1 200 dasturchini ishdan boʻshatdi"},
-        {"t": 1.95, "source": "Kelajak Kanali", "meta": "2 soat oldin", "color": "#E5484D", "tag": "SHOK",
+        {"t": 1.95, "source": "Kelajak Kanali", "meta": "2 soat oldin · 2,4 mln koʻrish", "color": "#E5484D", "tag": "SHOK",
          "text": "2030-yilgacha junior dasturchi kasbi yoʻqoladi"},
-        {"t": 2.53, "source": "Startap Xabarlari", "meta": "3 soat oldin", "color": "#10B981",
+        {"t": 2.53, "source": "Startap Xabarlari", "meta": "3 soat oldin · 410 ming koʻrish", "color": "#10B981",
          "text": "AI agent bir kunda 3 oylik ishni tugatdi"},
-        {"t": 3.14, "source": "Motivatsiya", "meta": "5 soat oldin", "color": "#F59E0B",
+        {"t": 3.14, "source": "Motivatsiya", "meta": "5 soat oldin · 3,1 mln koʻrish", "color": "#F59E0B",
          "text": "Dasturlashni oʻrganishga endi kech"},
-        {"t": 4.03, "source": "Texno Yangiliklar", "meta": "kecha", "color": "#3B82F6", "tag": "TREND",
+        {"t": 4.03, "source": "Texno Yangiliklar", "meta": "kecha · 5 mln koʻrish", "color": "#3B82F6", "tag": "TREND",
          "text": "«Kod yozishni oʻrganmang» — mashhur bloger"}
       ]
     },
     {
       "start": 4.73, "type": "ask",
       "photo": "photo.jpg", "caption": "lentani aylantirib oʻtirgan dasturchi",
+      "ghosts": ["AI endi butun ilovani yozadi", "1 200 dasturchi ishdan boʻshatildi", "junior kasbi yoʻqoladi",
+                 "oʻrganishga endi kech", "3 oylik ish bir kunda", "kod yozishni oʻrganmang"],
       "lines": [
         {"t": 4.80, "style": "small", "text": "Dasturchi, sizga bitta savol:"},
         {"t": 5.92, "style": "big", "text": "AI ishingizni oladimi?"},
-        {"t": 8.42, "style": "small", "text": "yoki..."},
-        {"t": 10.91, "accent": true, "text": "AI'dan foydalanadigan dasturchi"},
-        {"t": 11.87, "accent": true, "text": "oladimi?"}
+        {"t": 7.23, "accent": true, "text": "...yoki AI'dan foydalanadigan dasturchi?"}
       ]
+    },
+    {
+      "start": 8.42, "type": "versus",
+      "header": "Ikki xil dasturchi",
+      "left": "Qoʻrqadigan", "right": "Oʻrganadigan",
+      "rows": [
+        {"t": 9.28,  "left": "Yangiliklarni aylantiradi", "right": "Yangi vositani sinab koʻradi"},
+        {"t": 10.14, "left": "«AI ishimni oladi»", "right": "«AI — mening yordamchim»"},
+        {"t": 10.91, "left": "Kutib turadi", "right": "Har kuni loyiha qiladi"},
+        {"t": 11.87, "left": "Kodni yodlaydi", "right": "Muammoni tushunadi"}
+      ],
+      "footer": "Siz qaysi\nbirisiz?", "footer_at": 12.51
     },
     {
       "start": 13.07, "type": "alarm",
@@ -44,7 +56,8 @@
       "title": "~/loyiha",
       "lines": [
         {"t": 14.85, "kind": "cmd", "text": "ai \"toʻlov tizimini yoz\""},
-        {"t": 15.60, "kind": "ok", "text": "3 ta fayl · 12 s"}
+        {"t": 15.60, "kind": "out", "text": "+ payment.ts  + api.ts  + tests"},
+        {"t": 15.75, "kind": "ok", "text": "testlar: 24/24 oʻtdi"}
       ]
     },
     {
@@ -57,7 +70,12 @@
     },
     {
       "start": 18.00, "type": "outro",
-      "kicker": "Savol sizga", "text": "AI ishingizni\noladimi?", "button": "Izohda yozing", "button_at": 18.6
+      "kicker": "Savol sizga", "text": "AI ishingizni\noladimi?",
+      "options": [
+        {"t": 18.35, "key": "1", "text": "Ha, oladi"},
+        {"t": 18.65, "key": "2", "text": "Yoʻq, men uni ishlataman"}
+      ],
+      "button": "Izohda: 1 yoki 2", "button_at": 19.0
     }
   ]
 }

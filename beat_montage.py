@@ -306,6 +306,7 @@ class Montage:
     def ask(self, img, d, t, sc, t0, t1):
         """Tomoshabinga savol: qatorlar zarblarda chiqadi, pastda avatar o'ylab turadi."""
         img.alpha_composite(vgradient(self.size, (14, 22, 48), (8, 8, 14)))
+        self.ghosts(img, t, sc.get("ghosts", []))
         d2 = ImageDraw.Draw(img)
         y = sc.get("top", 330)
         for ln in sc["lines"]:
@@ -327,6 +328,57 @@ class Montage:
             paste_scaled(img, self.photo, (self.W / 2, cy), 360 / self.photo.width)
         if sc.get("caption"):
             text_c(d2, (self.W / 2, cy + 270), sc["caption"], self.f_sub, MUTED)
+
+    def ghosts(self, img, t, texts) -> None:
+        """Fonda xira sarlavhalar sekin suzadi — lentadagi shovqin hali ham boshda aylanayotgandek."""
+        if not texts:
+            return
+        lay = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        for i, txt in enumerate(texts):
+            y = 120 + i * (self.H - 240) / max(len(texts) - 1, 1)
+            speed = 40 + 25 * (i % 3)
+            x = (-600 if i % 2 else 200) + (speed * t if i % 2 else -speed * t)
+            d.text((x, y), txt, font=self.f_title, fill=(255, 255, 255, 22))
+        img.alpha_composite(lay)
+
+    def versus(self, img, d, t, sc, t0, t1):
+        """Ikki ustun: chapda qo'rqadigan, o'ngda o'rganadigan dasturchi; qatorlar zarblarda chiqadi."""
+        img.alpha_composite(vgradient(self.size, (14, 22, 48), (8, 8, 14)))
+        d2 = ImageDraw.Draw(img)
+        p = ease_out((t - t0) / 0.3)
+        text_c(d2, (self.W / 2, 230), sc["header"], self.f_title, WHITE + (int(255 * p),))
+        colW, gap, top = 470, 20, 340
+        heads = [(sc["left"], RED), (sc["right"], GREEN)]
+        for j, (title, c) in enumerate(heads):
+            x = 60 + j * (colW + gap)
+            box = rounded(colW, 120, c + (255,), 26)
+            bd = ImageDraw.Draw(box)
+            for r, row in enumerate(self.wrap(title, self.f_note_t, colW - 30)[:2]):
+                text_c(bd, (colW / 2, 38 + r * 46 if len(self.wrap(title, self.f_note_t, colW - 30)) > 1 else 60),
+                       row, self.f_note_t, (255, 255, 255))
+            paste_scaled(img, box, (x + colW / 2, top + 60), ease_back((t - t0 - 0.05 * j) / 0.35))
+        y = top + 150
+        for row in sc["rows"]:
+            if t < row["t"]:
+                break
+            q = ease_back((t - row["t"]) / 0.3)
+            for j, txt in enumerate((row["left"], row["right"])):
+                x = 60 + j * (colW + gap)
+                lines = self.wrap(txt, self.f_note_b, colW - 50)[:3]
+                h = 40 + 46 * len(lines)
+                cell = rounded(colW, max(h, 130), (30, 32, 48, 255), 22, (255, 255, 255, 20), 2)
+                cd = ImageDraw.Draw(cell)
+                for r, ln in enumerate(lines):
+                    cd.text((25, 22 + r * 46), ln, font=self.f_note_b, fill=(255, 200, 200) if j == 0 else (200, 255, 225))
+                paste_scaled(img, cell, (x + colW / 2, y + cell.height / 2), 0.85 + 0.15 * q,
+                             clamp((t - row["t"] - 0.08 * j) / 0.12))
+            y += 150
+        if sc.get("footer") and t >= sc["footer_at"]:
+            q = ease_back((t - sc["footer_at"]) / 0.35)
+            lay = Image.new("RGBA", (self.W, 340), (0, 0, 0, 0))
+            text_c(ImageDraw.Draw(lay), (self.W / 2, 170), sc["footer"], self.f_huge, self.accent, spacing=8)
+            paste_scaled(img, lay, (self.W / 2, y + 170), q)
 
     def fire_layer(self, t, heat) -> Image.Image:
         H = self.H
@@ -386,14 +438,27 @@ class Montage:
 
     def outro(self, img, d, t, sc, t0, t1):
         p = ease_out((t - t0) / 0.4)
-        d.text((self.W / 2, 700), sc["kicker"], font=self.f_title, fill=self.accent + (int(255 * p),), anchor="mm")
-        text_c(d, (self.W / 2, 930 - 40 * (1 - p)), sc["text"], self.f_huge, WHITE + (int(255 * p),), spacing=12)
+        up = 260 if sc.get("options") else 0  # variantlar bo'lsa matn tepaga suriladi
+        d.text((self.W / 2, 700 - up), sc["kicker"], font=self.f_title, fill=self.accent + (int(255 * p),), anchor="mm")
+        text_c(d, (self.W / 2, 930 - up - 40 * (1 - p)), sc["text"], self.f_huge, WHITE + (int(255 * p),), spacing=12)
+        y = 1000
+        for opt in sc.get("options", []):  # so'rovnoma: javobni izohda raqam bilan yozish
+            if t < opt["t"]:
+                break
+            q = ease_back((t - opt["t"]) / 0.35)
+            box = rounded(880, 120, (30, 32, 48, 255), 60, (255, 255, 255, 40), 3)
+            bd = ImageDraw.Draw(box)
+            bd.ellipse((22, 18, 106, 102), fill=self.accent)
+            text_c(bd, (64, 60), opt["key"], self.f_note_t, (255, 255, 255))
+            bd.text((135, 60), opt["text"], font=self.f_note_t, fill=WHITE, anchor="lm")
+            paste_scaled(img, box, (self.W / 2, y), 0.85 + 0.15 * q, clamp((t - opt["t"]) / 0.12))
+            y += 150
         ba = sc.get("button_at", t0)
         if t >= ba:
             q = ease_back((t - ba) / 0.4)
-            btn = rounded(560, 130, self.accent + (255,), 65)
-            text_c(ImageDraw.Draw(btn), (280, 65), sc["button"], self.f_btn, (255, 255, 255))
-            paste_scaled(img, btn, (self.W / 2, 1300), q)
+            btn = rounded(620, 130, self.accent + (255,), 65)
+            text_c(ImageDraw.Draw(btn), (310, 65), sc["button"], self.f_btn, (255, 255, 255))
+            paste_scaled(img, btn, (self.W / 2, y + 60 if sc.get("options") else 1300), q)
 
     # ---------- kadr ----------
     def render(self, t: float) -> Image.Image:

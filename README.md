@@ -282,8 +282,8 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 
 Tayyor trend musiqaga gapiruvchi avatarsiz video: `beat_montage.py` faqat Pillow va ffmpeg bilan grafika chizadi,
 sahnalar va grafikalar musiqaning kuchli zarblariga soniya bo'yicha bog'lanadi (`storyboard_juma.json`).
-Sahna turlari: `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + avatar), `typing` (terminal), `progress`,
-`fine` (bildirishnomalar + avatar), `alarm`, `pause`, `success`, `outro`.
+Sahna turlari: `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + avatar), `versus` (ikki ustunli solishtirish), `typing` (terminal), `progress`,
+`fine` (bildirishnomalar + avatar), `alarm`, `pause`, `success`, `outro` (`options` bilan — izoh uchun so'rovnoma).
 
 ```bat
 .venv\Scripts\python.exe beat_montage.py --story storyboard_juma.json --audio reel.mp4 --out juma_shorts.mp4
