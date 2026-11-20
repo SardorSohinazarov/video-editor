@@ -19,7 +19,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 | 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
 | 5 | "Juma kuni deploy" — musiqaga montaj, nutqsiz (`beat_montage.py`) | `storyboard_juma.json` | storyboard tayyor |
-| 6 | "AI ishingizni oladimi?" — o'sha musiqaga montaj, nutqsiz | `storyboard_ai.json` | storyboard tayyor |
+| 6 | "AI ishingizni oladimi?" — o'sha musiqaga montaj, video kadrlar + grafika | `storyboard_ai.json` (+ `ai_footage.mp4`) | storyboard tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 
@@ -282,7 +282,7 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 
 Tayyor trend musiqaga gapiruvchi avatarsiz video: `beat_montage.py` faqat Pillow va ffmpeg bilan grafika chizadi,
 sahnalar va grafikalar musiqaning kuchli zarblariga soniya bo'yicha bog'lanadi (`storyboard_juma.json`).
-Sahna turlari: `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + avatar), `versus` (ikki ustunli solishtirish), `typing` (terminal), `progress`,
+Sahna turlari: `footage` (video fon + ustida sarlavhalar/savollar), `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + avatar), `versus` (ikki ustunli solishtirish), `typing` (terminal), `progress`,
 `fine` (bildirishnomalar + avatar), `alarm`, `pause`, `success`, `outro` (`options` bilan — izoh uchun so'rovnoma).
 
 ```bat
@@ -290,3 +290,5 @@ Sahna turlari: `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + ava
 ```
 
 `--audio` ga musiqali videoning o'zini berish mumkin — undan faqat ovoz olinadi. `--preview "2,9,13.5"` kadrlarni PNG qiladi.
+
+`footage` sahnasi videoni loyiha papkasidan oladi (`storyboard_ai.json` uchun `ai_footage.mp4`, 9:16). `src_start` — videoning qaysi soniyasidan boshlash.

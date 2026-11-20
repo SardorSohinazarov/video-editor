@@ -108,6 +108,38 @@ def text_c(d, xy, text, f, fill, anchor="mm", spacing=10) -> None:
     d.multiline_text(xy, text, font=f, fill=fill, anchor=anchor, align="center", spacing=spacing)
 
 
+class ClipReader:
+    """Video kadrlarini ffmpeg orqali ketma-ket o'qiydi; vaqt sakrasa (preview) o'sha joydan qayta ochadi."""
+
+    def __init__(self, path: Path, size, fps: float):
+        if not path.exists():
+            raise SystemExit(f"Video topilmadi: {path}")
+        self.path, self.size, self.fps = path, size, fps
+        self.proc, self.next_t, self.last = None, None, None
+
+    def _open(self, src: float) -> None:
+        if self.proc:
+            self.proc.kill()
+        W, H = self.size
+        vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={self.fps}"
+        cmd = [ffmpeg_exe(), "-loglevel", "error", "-ss", f"{max(src, 0):.3f}", "-i", str(self.path),
+               "-vf", vf, "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.next_t = src
+
+    def get(self, src: float) -> Image.Image:
+        if self.proc is None or abs(src - self.next_t) > 0.5 / self.fps:
+            self._open(src)
+        W, H = self.size
+        buf = self.proc.stdout.read(W * H * 3)
+        self.next_t = src + 1 / self.fps
+        if len(buf) == W * H * 3:
+            self.last = Image.frombytes("RGB", (W, H), buf).convert("RGBA")
+        if self.last is None:
+            raise SystemExit(f"Videodan kadr o'qib bo'lmadi: {self.path} @ {src:.2f}s")
+        return self.last
+
+
 class Montage:
     def __init__(self, story: dict, duration: float):
         self.s = story
@@ -136,6 +168,10 @@ class Montage:
         self.bg = vgradient(self.size, (22, 23, 36), (10, 10, 16))
         self.sunset = vgradient(self.size, (52, 30, 70), (236, 128, 60))
         self.photo = None
+        self.clips = {}
+        # Video ustidagi soya: yuqori yarmi ochiq, pastga qarab qorayadi (matn o'qilishi uchun)
+        self.shade = Image.new("RGBA", self.size, (0, 0, 0, 255))
+        self.shade.putalpha(Image.linear_gradient("L").resize(self.size).point(lambda v: int(max(v - 110, 0) * 1.5)))
         for x in sc:
             if x.get("photo"):
                 self.photo = self.circle_photo(ROOT / x["photo"], 380)
@@ -379,6 +415,63 @@ class Montage:
             lay = Image.new("RGBA", (self.W, 340), (0, 0, 0, 0))
             text_c(ImageDraw.Draw(lay), (self.W / 2, 170), sc["footer"], self.f_huge, self.accent, spacing=8)
             paste_scaled(img, lay, (self.W / 2, y + 170), q)
+
+    def footage(self, img, d, t, sc, t0, t1):
+        """Video fon (masalan AI bilan yasalgan kadrlar) + ustida zarbga mos sarlavhalar va savollar."""
+        key = sc["video"]
+        if key not in self.clips:
+            self.clips[key] = ClipReader(ROOT / key, self.size, self.s.get("fps", 30))
+        img.alpha_composite(self.clips[key].get(sc.get("src_start", 0.0) + (t - t0)))
+        img.alpha_composite(self.shade)  # pastki qism qorong'i — matn o'qiladi, yuz ochiq qoladi
+        d2 = ImageDraw.Draw(img)
+        if sc.get("header"):
+            p = ease_out((t - t0) / 0.3)
+            text_c(d2, (self.W / 2, 1380 + 30 * (1 - p)), sc["header"], self.f_title, WHITE + (int(255 * p),))
+            if sc.get("sub"):
+                text_c(d2, (self.W / 2, 1470), sc["sub"], self.f_sub, (220, 225, 240, int(255 * p)))
+        # Lentadagi sarlavhalar pastdan chiqadi, eskilari tepaga suriladi (eng ko'pi 3 ta)
+        until = sc.get("posts_until", t1)
+        posts = [x for x in sc.get("posts", []) if x["t"] <= t < until]
+        if posts:
+            shift = ease_out((t - posts[-1]["t"]) / 0.3)
+            for k, post in enumerate(reversed(posts[-4:])):
+                card = self.mini_card(post)
+                y = 1640 - (k - 1 + shift) * 150
+                a = 1.0 if k < 3 else 1 - shift
+                if k == 0:
+                    a = clamp((t - post["t"]) / 0.15)
+                paste_scaled(img, card, (self.W / 2, y), 1.0, a)
+        # Savollar (sarlavhalar tugagach)
+        y = sc.get("lines_top", 1200)
+        for ln in sc.get("lines", []):
+            if t < ln["t"]:
+                break
+            f = {"small": self.f_sub, "big": self.f_huge}.get(ln.get("style"), self.f_title)
+            color = self.accent if ln.get("accent") else ((220, 225, 240) if ln.get("style") == "small" else WHITE)
+            q = ease_back((t - ln["t"]) / 0.3)
+            for row in self.wrap(ln["text"], f, self.W - 120):
+                lay = Image.new("RGBA", (self.W, int(f.size * 1.5)), (0, 0, 0, 0))
+                text_c(ImageDraw.Draw(lay), (self.W / 2, lay.height / 2), row, f, (0, 0, 0, 200))
+                lay = lay.filter(ImageFilter.GaussianBlur(8))  # video ustida o'qilishi uchun soya
+                text_c(ImageDraw.Draw(lay), (self.W / 2, lay.height / 2), row, f, color)
+                paste_scaled(img, lay, (self.W / 2, y + lay.height / 2), 0.8 + 0.2 * q, clamp((t - ln["t"]) / 0.12))
+                y += int(f.size * 1.2)
+            y += 24
+
+    def mini_card(self, post) -> Image.Image:
+        W, H = 960, 130
+        card = rounded(W, H, (24, 26, 40, 235), 26, (255, 255, 255, 30), 2)
+        d = ImageDraw.Draw(card)
+        d.ellipse((24, 30, 94, 100), fill=hex_rgb(post.get("color", "#E5484D")))
+        text_c(d, (59, 65), post["source"][0], self.f_note_t, (255, 255, 255))
+        d.text((116, 22), post["source"] + "  ·  " + post.get("meta", ""), font=self.f_note_app, fill=MUTED)
+        rows = self.wrap(post["text"], self.f_note_t, W - 150)
+        d.text((116, 58), rows[0] + ("…" if len(rows) > 1 else ""), font=self.f_note_t, fill=WHITE)
+        if post.get("tag"):
+            tw = d.textlength(post["tag"], font=self.f_note_app) + 32
+            d.rounded_rectangle((W - 24 - tw, 18, W - 24, 58), 20, fill=RED)
+            d.text((W - 24 - tw / 2, 38), post["tag"], font=self.f_note_app, fill=(255, 255, 255), anchor="mm")
+        return card
 
     def fire_layer(self, t, heat) -> Image.Image:
         H = self.H
