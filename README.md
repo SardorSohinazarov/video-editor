@@ -20,6 +20,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
 | 5 | "Juma kuni deploy" — musiqaga montaj, nutqsiz (`beat_montage.py`) | `storyboard_juma.json` | storyboard tayyor |
 | 6 | "AI ishingizni oladimi?" — o'sha musiqaga montaj, video kadrlar + grafika | `storyboard_ai.json` (+ `ai_footage.mp4`) | storyboard tayyor |
+| 7 | "Moʻjiza kutyapman" — komik: tushkun dasturchi videosi + reel dialogi 1:1 | `storyboard_mojiza.json` (+ `ai_footage.mp4`) | storyboard tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 

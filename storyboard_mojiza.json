@@ -1,0 +1,23 @@
+{
+  "_izoh": "Komik video: tushkun dasturchi (ai_footage.mp4) + birinchi reeldagi dialog ovozi 1:1 ulangan. Ovozda: savol 0-3.7 s, javob 3.7-10.1 s, 'Moʻjiza roʻy berishini kutib yotibman, xalos' 10.2-13.7 s, 'Moʻjiza' 15.3 s, yakuniy zarb 16.86 s. Subtitr matni quloq bilan taxminiy yozilgan — tekshirib tuzating.",
+  "size": [1080, 1920],
+  "fps": 30,
+  "accent": "#FFD43B",
+  "beats": {"start": 0.10, "step": 0.2885},
+  "end": 18.4,
+  "scenes": [
+    {
+      "start": 0.0, "type": "footage", "video": "ai_footage.mp4", "src_start": 0.0,
+      "zoom": {"t0": 14.9, "t1": 16.8, "to": 1.4, "center": [600, 600]},
+      "captions": [
+        {"pos": "top", "y": 130, "t0": 0.0,   "t1": 16.86, "text": "AI haqidagi 47-reelni koʻrgan dasturchi:"},
+        {"pos": "top", "y": 130, "t0": 16.86, "t1": 99,    "text": "status: moʻjiza kutilmoqda..."},
+        {"t0": 0.0,   "t1": 3.70,  "text": "Axir nima bilan yashayapsan? Nima rejang bor?"},
+        {"t0": 3.74,  "t1": 6.20,  "text": "Na rejam bor, na hech narsa..."},
+        {"t0": 6.28,  "t1": 10.10, "text": "Oʻzim ham bilmayman, nima qilishni..."},
+        {"t0": 10.18, "t1": 13.90, "text": "Moʻjiza roʻy berishini kutib yotibman, xalos."},
+        {"t0": 15.28, "t1": 16.86, "text": "Moʻjiza.", "accent": true}
+      ]
+    }
+  ]
+}

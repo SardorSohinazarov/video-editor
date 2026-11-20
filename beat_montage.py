@@ -164,6 +164,7 @@ class Montage:
         self.f_note_b = font("segoeui.ttf", 36)
         self.f_note_app = font("segoeuib.ttf", 28)
         self.f_btn = font("segoeuib.ttf", 54)
+        self.f_sub_big = font("segoeuib.ttf", 62)
 
         self.bg = vgradient(self.size, (22, 23, 36), (10, 10, 16))
         self.sunset = vgradient(self.size, (52, 30, 70), (236, 128, 60))
@@ -421,9 +422,22 @@ class Montage:
         key = sc["video"]
         if key not in self.clips:
             self.clips[key] = ClipReader(ROOT / key, self.size, self.s.get("fps", 30))
-        img.alpha_composite(self.clips[key].get(sc.get("src_start", 0.0) + (t - t0)))
-        img.alpha_composite(self.shade)  # pastki qism qorong'i — matn o'qiladi, yuz ochiq qoladi
+        frame = self.clips[key].get(sc.get("src_start", 0.0) + (t - t0))
+        z = sc.get("zoom")  # video tugagach oxirgi kadrga sekin yaqinlashish (komik "dramatik" zoom)
+        if z and t > z["t0"]:
+            k = 1 + (z["to"] - 1) * ease_out((t - z["t0"]) / (z["t1"] - z["t0"]))
+            cx, cy = z.get("center", [self.W / 2, self.H / 2])
+            w, h = self.W / k, self.H / k
+            x0 = min(max(cx - w / 2, 0), self.W - w)
+            y0 = min(max(cy - h / 2, 0), self.H - h)
+            frame = frame.resize(self.size, Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h))
+        img.alpha_composite(frame)
+        if sc.get("shade", True):
+            img.alpha_composite(self.shade)  # pastki qism qorong'i — matn o'qiladi, yuz ochiq qoladi
         d2 = ImageDraw.Draw(img)
+        for c in sc.get("captions", []):
+            if c["t0"] <= t < c.get("t1", t1):
+                self.caption(img, t, c)
         if sc.get("header"):
             p = ease_out((t - t0) / 0.3)
             text_c(d2, (self.W / 2, 1380 + 30 * (1 - p)), sc["header"], self.f_title, WHITE + (int(255 * p),))
@@ -457,6 +471,28 @@ class Montage:
                 paste_scaled(img, lay, (self.W / 2, y + lay.height / 2), 0.8 + 0.2 * q, clamp((t - ln["t"]) / 0.12))
                 y += int(f.size * 1.2)
             y += 24
+
+    def caption(self, img, t, c) -> None:
+        """top: meme uslubidagi oq quti + qora matn; sub: pastda oq matn qora chegarali (subtitr)."""
+        q = ease_back((t - c["t0"]) / 0.25)
+        if c.get("pos", "sub") == "top":
+            f = self.f_title
+            rows = self.wrap(c["text"], f, self.W - 160)
+            h = 50 + len(rows) * int(f.size * 1.25)
+            box = rounded(self.W - 80, h, (255, 255, 255, 245), 26)
+            bd = ImageDraw.Draw(box)
+            for r, row in enumerate(rows):
+                text_c(bd, (box.width / 2, 25 + (r + 0.5) * f.size * 1.25), row, f, (15, 15, 20))
+            paste_scaled(img, box, (self.W / 2, c.get("y", 200) + h / 2), 0.9 + 0.1 * q)
+        else:
+            f = self.f_sub_big
+            rows = self.wrap(c["text"], f, self.W - 140)
+            lay = Image.new("RGBA", (self.W, len(rows) * int(f.size * 1.25) + 40), (0, 0, 0, 0))
+            ld = ImageDraw.Draw(lay)
+            for r, row in enumerate(rows):
+                ld.text((self.W / 2, 20 + (r + 0.5) * f.size * 1.25), row, font=f, fill=self.accent if c.get("accent") else WHITE,
+                        anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0))
+            paste_scaled(img, lay, (self.W / 2, c.get("y", 1480)), 0.85 + 0.15 * q, clamp((t - c["t0"]) / 0.1))
 
     def mini_card(self, post) -> Image.Image:
         W, H = 960, 130
@@ -579,6 +615,9 @@ def main() -> None:
 
     story = json.loads(Path(a.story).read_text(encoding="utf-8"))
     duration = media_duration(a.audio)
+    story_end = json.loads(Path(a.story).read_text(encoding="utf-8")).get("end")
+    if story_end:  # masalan musiqa tugagach qolgan jimlikni kesish
+        duration = min(duration, story_end)
     m = Montage(story, duration)
     fps = story.get("fps", 30)
 
