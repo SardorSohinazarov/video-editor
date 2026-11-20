@@ -18,6 +18,7 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
 | 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
 | 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
+| 5 | "Juma kuni deploy" — musiqaga montaj, nutqsiz (`beat_montage.py`) | `storyboard_juma.json` | storyboard tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 
@@ -275,3 +276,15 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 
 - Rasmlar papkadagi fayl nomi bo'yicha tartiblanadi (masalan `01.jpg`, `02.jpg`...) — shuning uchun rasmlarni oldindan raqamlab qo'ying.
 - Chiqish video YouTube'ga to'g'ridan-to'g'ri yuklash uchun tayyor (H.264 / AAC).
+
+## Musiqaga montaj (nutqsiz)
+
+Tayyor trend musiqaga gapiruvchi avatarsiz video: `beat_montage.py` faqat Pillow va ffmpeg bilan grafika chizadi,
+sahnalar va grafikalar musiqaning kuchli zarblariga soniya bo'yicha bog'lanadi (`storyboard_juma.json`).
+Sahna turlari: `typing` (terminal), `progress`, `fine` (bildirishnomalar + avatar), `alarm`, `pause`, `success`, `outro`.
+
+```bat
+.venv\Scripts\python.exe beat_montage.py --story storyboard_juma.json --audio reel.mp4 --out juma_shorts.mp4
+```
+
+`--audio` ga musiqali videoning o'zini berish mumkin — undan faqat ovoz olinadi. `--preview "2,9,13.5"` kadrlarni PNG qiladi.
