@@ -4,7 +4,10 @@ Bitta fotosurat va matn beriladi — chiqishda ovozli, lablari qimirlaydigan, su
 tik (9:16) video chiqadi. Hammasi bepul va ochiq vositalarda, GPU'siz oddiy kompyuterda ishlaydi.
 
 Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi bosqichda ko'rinish menikidan
-(bitta foto), ovoz esa hali tayyor o'zbekcha ovozdan olinadi.
+(bitta foto), ovoz esa tayyor o'zbekcha ovozdan yoki o'z ovozim klonidan olinadi.
+
+Ikkinchi yo'nalish — **Google Flow kliplaridan reels**: kliplar bulutda yaratiladi, montaj shu yerda kod bilan
+qilinadi. Birinchisi — ["Mo'jiza"](#mojiza--flow-kliplaridan-reels).
 
 | Kirish | Chiqish |
 |---|---|
@@ -17,15 +20,52 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
 | 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) — [video fayli](media/howclone.mp4) | `howclone_script.txt` | render qilingan |
+| 4 | "Mo'jiza" (Google Flow + montaj) — [video fayli](media/mojiza.mp4) | `mojiza_script.md` | render qilingan |
 | – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
 | – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
-| 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
+| – | "Qanday yasadim" (zaxira) | `howto_script.txt` | ssenariy tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 
 <a href="media/clone.mp4"><img src="media/clone.gif" width="180" alt="Ikkinchi video (GIF)"></a>
 
 Ikkinchi videodan parcha: montaj stolidagi yo'lakchalar har bir vosita aytilgan paytda paydo bo'ladi.
+
+## Mo'jiza — Flow kliplaridan reels
+
+AI ishini olib qo'yishidan qo'rqqan dasturchi haqida 19,5 soniyalik kulgili va achinarli reels.
+To'liq ssenariy, xabar manbalari va caption: [mojiza_script.md](mojiza_script.md).
+
+| Video | Muqova | Telegram xabarlari |
+|---|---|---|
+| <a href="media/mojiza.mp4"><img src="media/mojiza.gif" width="180" alt="Mo'jiza videosi (GIF)"></a> | <img src="media/mojiza_cover.jpg" width="180" alt="Muqova"> | <img src="media/mojiza/telegram_kartalari.jpg" width="180" alt="Telegram xabarlari"> |
+
+Kliplar uchun yaratilgan rasmlar:
+
+| 1. Telefon | 2. Robot "Tur" deydi | 3. Quti bilan | Sinov (ishlatilmagan) | Muqova, 2-variant |
+|---|---|---|---|---|
+| <img src="media/mojiza/1_telefon.jpg" width="140" alt="Telefon"> | <img src="media/mojiza/2_robot_tur.jpg" width="140" alt="Robot"> | <img src="media/mojiza/3_quti.jpg" width="140" alt="Quti"> | <img src="media/mojiza/sinov_robot.jpg" width="140" alt="Sinov"> | <img src="media/mojiza/muqova_robotli.jpg" width="140" alt="Robotli muqova"> |
+
+```mermaid
+flowchart LR
+    F["Foto"] --> I["Rasmlar<br/>Google Flow"]
+    I --> K["5 ta klip<br/>Veo 3.1 Lite"]
+    K --> M["compose_mojiza.py"]
+    A["Fon audiosi"] --> M
+    L["Nashr logolari"] --> M
+    M --> O["mojiza_shorts.mp4"]
+```
+
+`compose_mojiza.py` klip chetini kesadi, xayolni o'y buluti ichida ko'rsatadi, Telegram kartalarini chizadi
+va audio oxirini tozalab yumshoq tugatadi:
+
+```bash
+.venv\Scripts\python.exe compose_mojiza.py
+```
+
+Qayta render uchun kerakli xom kliplar, fon audiosi (`~/Downloads`, nomlari skript boshida) va nashr logolari
+(`logos/D.png`, `Q.png`, `K.png`) repoda yo'q. Shriftlar Windows'dan olinadi.
+Fon audiosi kinodan: mualliflik huquqi o'z egasida. Nashr logolari ham o'z egalariniki.
 
 ## Video qanday yasaladi
 
@@ -316,7 +356,7 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 .venv\Scripts\python.exe make_video.py --input photos --output shorts.mp4 --vertical --duration 2.5 --fade 0.5
 ```
 
-## Musiqa va rasm manbalari (mualliflik huquqisiz, bepul)
+## Slayd-shou uchun musiqa va rasm manbalari (mualliflik huquqisiz, bepul)
 
 - Musiqa: YouTube Audio Library, [Pixabay Music](https://pixabay.com/music/)
 - Agar o'z rasmlaringizdan foydalansangiz — mualliflik huquqi masalasi yo'q.
