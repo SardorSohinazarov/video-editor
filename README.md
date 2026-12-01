@@ -21,6 +21,9 @@ qilinadi. Birinchisi — ["Mo'jiza"](#mojiza--flow-kliplaridan-reels).
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
 | 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) — [video fayli](media/howclone.mp4) | `howclone_script.txt` | render qilingan |
 | 4 | "Mo'jiza" (Google Flow + montaj) — [video fayli](media/mojiza.mp4) | `mojiza_script.md` | render qilingan |
+| 5 | "Juma kuni deploy" — musiqaga montaj, nutqsiz (`beat_montage.py`) | `storyboard_juma.json` | storyboard tayyor |
+| 6 | "AI ishingizni oladimi?" — o'sha musiqaga montaj, video kadrlar + grafika | `storyboard_ai.json` (+ `ai_footage.mp4`) | storyboard tayyor |
+| 7 | "Moʻjiza kutyapman" — komik: tushkun dasturchi videosi + reel dialogi 1:1 | `storyboard_mojiza.json` (+ `ai_footage.mp4`) | storyboard tayyor |
 | – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
 | – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
 | – | "Qanday yasadim" (zaxira) | `howto_script.txt` | ssenariy tayyor |
@@ -365,3 +368,18 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 
 - Rasmlar papkadagi fayl nomi bo'yicha tartiblanadi (masalan `01.jpg`, `02.jpg`...) — shuning uchun rasmlarni oldindan raqamlab qo'ying.
 - Chiqish video YouTube'ga to'g'ridan-to'g'ri yuklash uchun tayyor (H.264 / AAC).
+
+## Musiqaga montaj (nutqsiz)
+
+Tayyor trend musiqaga gapiruvchi avatarsiz video: `beat_montage.py` faqat Pillow va ffmpeg bilan grafika chizadi,
+sahnalar va grafikalar musiqaning kuchli zarblariga soniya bo'yicha bog'lanadi (`storyboard_juma.json`).
+Sahna turlari: `footage` (video fon + ustida sarlavhalar/savollar), `feed` (ijtimoiy tarmoq lentasi), `ask` (tomoshabinga savol + avatar), `versus` (ikki ustunli solishtirish), `typing` (terminal), `progress`,
+`fine` (bildirishnomalar + avatar), `alarm`, `pause`, `success`, `outro` (`options` bilan — izoh uchun so'rovnoma).
+
+```bat
+.venv\Scripts\python.exe beat_montage.py --story storyboard_juma.json --audio reel.mp4 --out juma_shorts.mp4
+```
+
+`--audio` ga musiqali videoning o'zini berish mumkin — undan faqat ovoz olinadi. `--preview "2,9,13.5"` kadrlarni PNG qiladi.
+
+`footage` sahnasi videoni loyiha papkasidan oladi (`storyboard_ai.json` uchun `ai_footage.mp4`, 9:16). `src_start` — videoning qaysi soniyasidan boshlash.

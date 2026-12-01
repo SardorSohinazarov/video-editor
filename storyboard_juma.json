@@ -1,0 +1,61 @@
+{
+  "_izoh": "Musiqaga montaj (nutqsiz). Vaqtlar soniyada, musiqaning kuchli zarblariga moslangan: 2.53, 5.92, 8.42, 10.91, 11.87, 12.86; 16.0-16.86 pauza; musiqa 18.0 da tugaydi.",
+  "size": [1080, 1920],
+  "fps": 30,
+  "accent": "#FF7A1A",
+  "beats": {"start": 0.10, "step": 0.2885},
+  "scenes": [
+    {
+      "start": 0.0, "type": "typing",
+      "header": "Juma. 17:59", "sub": "dam olishga 1 daqiqa qoldi",
+      "title": "~/loyiha", "flash_at": 2.53,
+      "lines": [
+        {"t": 0.25, "kind": "cmd", "text": "git push origin main"},
+        {"t": 1.00, "kind": "out", "text": "main -> main  (14 ta fayl)"},
+        {"t": 1.35, "kind": "cmd", "text": "./deploy.sh --prod"}
+      ]
+    },
+    {
+      "start": 2.60, "type": "progress",
+      "title": "Production'ga deploy...", "fill_end": 4.20,
+      "done": "Muvaffaqiyatli!", "aside": "testlarni keyin yozaman"
+    },
+    {
+      "start": 4.73, "type": "fine",
+      "photo": "photo.jpg", "label": "Men:", "caption": "Hammasi joyida :)",
+      "notes": [
+        {"t": 5.92,  "color": "#E5484D", "app": "Sentry",   "title": "500 Internal Server Error", "body": "1 248 marta, oxirgi 1 daqiqada"},
+        {"t": 7.20,  "color": "#4A154B", "app": "Slack",    "title": "#general", "body": "@sardor sayt ochilmayapti!!!"},
+        {"t": 8.42,  "color": "#F5A524", "app": "Grafana",  "title": "CPU 100% · RAM 98%", "body": "server-1, server-2, server-3"},
+        {"t": 9.70,  "color": "#336791", "app": "Database", "title": "connection refused", "body": "postgres:5432"},
+        {"t": 10.91, "color": "#229ED9", "app": "Telegram", "title": "Rahbar", "body": "3 ta javobsiz qoʻngʻiroq"},
+        {"t": 11.87, "color": "#E5484D", "app": "Mijozlar", "title": "47 ta shikoyat", "body": "\"pulimni qaytaring\""}
+      ]
+    },
+    {
+      "start": 13.07, "type": "alarm",
+      "text": "PROD\nYIQILDI", "sub": "Juma. 18:01"
+    },
+    {
+      "start": 14.77, "type": "typing",
+      "header": "Plan B", "sub": "",
+      "title": "~/loyiha",
+      "lines": [
+        {"t": 14.85, "kind": "cmd", "text": "git revert HEAD"},
+        {"t": 15.35, "kind": "cmd", "text": "./deploy.sh --prod"}
+      ]
+    },
+    {
+      "start": 15.99, "type": "pause",
+      "text": "rollback"
+    },
+    {
+      "start": 16.86, "type": "success",
+      "title": "Hammasi ishlayapti", "sub": "18:07 · 8 daqiqalik doʻzax"
+    },
+    {
+      "start": 18.00, "type": "outro",
+      "kicker": "Qoida #1", "text": "Juma kuni\ndeploy qilmang.", "button": "Obuna boʻling", "button_at": 18.6
+    }
+  ]
+}
