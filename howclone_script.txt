@@ -1,0 +1,6 @@
+Bu ovoz meniki, lekin men gapirmayapman. Uni kompyuter klonladi — bepul. Uch qadamda oʻrgataman.
+Birinchi qadam. Telefonga oʻn soniya gapiring: jim xonada, tabiiy ohangda. Aytganingizni matn qilib yozib qoʻying.
+Ikkinchi qadam. Kompyuterga Omnivoys modelini oʻrnating. Bitta buyruq: pip instol omnivoys.
+Uchinchi qadam. Yozuvingiz va istalgan matnni bering — model uni sizning ovozingizda oʻqiydi. Oʻzbekchada ham.
+Kompyuter kuchsiz boʻlsa, bepul Gugl Kolabda ishlating.
+Faqat oʻz ovozingizni klonlang. Tayyor kod birinchi izohda. Saqlab qoʻying!

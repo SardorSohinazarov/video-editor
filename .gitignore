@@ -32,3 +32,6 @@ dl_checkpoints.sh
 
 # Mahalliy sozlamalar
 .claude/
+
+# Shaxsiy ovoz namunalari (ovoz kloni uchun) — repoga qo'shilmaydi
+voice_samples/

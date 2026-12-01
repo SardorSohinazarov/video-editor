@@ -1,0 +1,57 @@
+{
+  "size": [1080, 1920],
+  "accent": "#FF7A1A",
+  "replace": {"maykrosoftniki": "Microsoft'niki"},
+  "scenes": [
+    {
+      "from": "Hozir",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "A",
+      "layout": "split",
+      "items": [
+        {"type": "ab", "a_at": "A", "b_at": "B", "ask_at": "Javobingizni", "question": "Qaysi biri haqiqiy?"}
+      ]
+    },
+    {
+      "from": "Oʻtgan",
+      "layout": "full",
+      "items": [
+        {"type": "pip", "src": "media/clone.mp4", "start": 13.0, "cover": "media/clone_cover.jpg", "cover_time": 1.6,
+         "at": "Oʻtgan", "until": "Endi", "label": "Oldingi video", "width": 250, "pos": [905, 315]}
+      ]
+    },
+    {
+      "from": "Endi",
+      "layout": "circle",
+      "items": [
+        {"type": "title", "at": "Endi", "text": "Oʻz ovozim"},
+        {
+          "type": "pills",
+          "pills": [
+            {"at": "telefonga", "text": "telefon"},
+            {"at": "soniya", "text": "12 soniya"},
+            {"at": "Dastur", "text": "OmniVoice"},
+            {"at": "bepul", "text": "bepul"},
+            {"at": "ochiq", "text": "ochiq kod"}
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Aytgancha",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Keyingi",
+      "layout": "full",
+      "items": [
+        {"type": "cta", "at": "Obuna", "text": "obuna boʻling", "click_at": "boʻling",
+         "button": "Obuna boʻlish", "done": "Obuna boʻlindi"}
+      ]
+    }
+  ]
+}

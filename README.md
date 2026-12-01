@@ -4,7 +4,10 @@ Bitta fotosurat va matn beriladi — chiqishda ovozli, lablari qimirlaydigan, su
 tik (9:16) video chiqadi. Hammasi bepul va ochiq vositalarda, GPU'siz oddiy kompyuterda ishlaydi.
 
 Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi bosqichda ko'rinish menikidan
-(bitta foto), ovoz esa hali tayyor o'zbekcha ovozdan olinadi.
+(bitta foto), ovoz esa tayyor o'zbekcha ovozdan yoki o'z ovozim klonidan olinadi.
+
+Ikkinchi yo'nalish — **Google Flow kliplaridan reels**: kliplar bulutda yaratiladi, montaj shu yerda kod bilan
+qilinadi. Birinchisi — ["Mo'jiza"](#mojiza--flow-kliplaridan-reels).
 
 | Kirish | Chiqish |
 |---|---|
@@ -16,14 +19,53 @@ Bu loyiha — o'z **raqamli klonimni** qadam-baqadam qurish tajribasi. Hozirgi b
 |---|---|---|---|
 | 1 | Tanishtiruv — [video fayli](media/intro.mp4) · [Instagram](https://www.instagram.com/reel/DffVPcyN6TQ/) | `intro_script.txt` | joylangan |
 | 2 | "Klonimni qurayapman: 1-qadam" — [video fayli](media/clone.mp4) | `clone_script.txt` | render qilingan |
-| 3 | "Bu videoda men gapirmayapman" (hook) | `hook_script.txt` | ssenariy tayyor |
-| 4 | "Qanday yasadim" | `howto_script.txt` | ssenariy tayyor |
+| 3 | "O'z ovozingizni bepul klonlang — 3 qadam" (o'z ovozimda) — [video fayli](media/howclone.mp4) | `howclone_script.txt` | render qilingan |
+| 4 | "Mo'jiza" (Google Flow + montaj) — [video fayli](media/mojiza.mp4) | `mojiza_script.md` | render qilingan |
+| – | "Qaysi biri men?" (A/B, zaxira) | `ab_script.txt` | ssenariy tayyor |
+| – | "Bu videoda men gapirmayapman" (hook, zaxira) | `hook_script.txt` | ssenariy tayyor |
+| – | "Qanday yasadim" (zaxira) | `howto_script.txt` | ssenariy tayyor |
 
 > Yuqoridagi GIF ovozsiz qisqa parcha; ustiga bosilsa to'liq video ovozi bilan ochiladi.
 
 <a href="media/clone.mp4"><img src="media/clone.gif" width="180" alt="Ikkinchi video (GIF)"></a>
 
-Ikkinchi videodan parcha: terminal va yorliqlar so'z aytilgan paytda chiqadi.
+Ikkinchi videodan parcha: montaj stolidagi yo'lakchalar har bir vosita aytilgan paytda paydo bo'ladi.
+
+## Mo'jiza — Flow kliplaridan reels
+
+AI ishini olib qo'yishidan qo'rqqan dasturchi haqida 19,5 soniyalik kulgili va achinarli reels.
+To'liq ssenariy, xabar manbalari va caption: [mojiza_script.md](mojiza_script.md).
+
+| Video | Muqova | Telegram xabarlari |
+|---|---|---|
+| <a href="media/mojiza.mp4"><img src="media/mojiza.gif" width="180" alt="Mo'jiza videosi (GIF)"></a> | <img src="media/mojiza_cover.jpg" width="180" alt="Muqova"> | <img src="media/mojiza/telegram_kartalari.jpg" width="180" alt="Telegram xabarlari"> |
+
+Kliplar uchun yaratilgan rasmlar:
+
+| 1. Telefon | 2. Robot "Tur" deydi | 3. Quti bilan | Sinov (ishlatilmagan) | Muqova, 2-variant |
+|---|---|---|---|---|
+| <img src="media/mojiza/1_telefon.jpg" width="140" alt="Telefon"> | <img src="media/mojiza/2_robot_tur.jpg" width="140" alt="Robot"> | <img src="media/mojiza/3_quti.jpg" width="140" alt="Quti"> | <img src="media/mojiza/sinov_robot.jpg" width="140" alt="Sinov"> | <img src="media/mojiza/muqova_robotli.jpg" width="140" alt="Robotli muqova"> |
+
+```mermaid
+flowchart LR
+    F["Foto"] --> I["Rasmlar<br/>Google Flow"]
+    I --> K["5 ta klip<br/>Veo 3.1 Lite"]
+    K --> M["compose_mojiza.py"]
+    A["Fon audiosi"] --> M
+    L["Nashr logolari"] --> M
+    M --> O["mojiza_shorts.mp4"]
+```
+
+`compose_mojiza.py` klip chetini kesadi, xayolni o'y buluti ichida ko'rsatadi, Telegram kartalarini chizadi
+va audio oxirini tozalab yumshoq tugatadi:
+
+```bash
+.venv\Scripts\python.exe compose_mojiza.py
+```
+
+Qayta render uchun kerakli xom kliplar, fon audiosi (`~/Downloads`, nomlari skript boshida) va nashr logolari
+(`logos/D.png`, `Q.png`, `K.png`) repoda yo'q. Shriftlar Windows'dan olinadi.
+Fon audiosi kinodan: mualliflik huquqi o'z egasida. Nashr logolari ham o'z egalariniki.
 
 ## Video qanday yasaladi
 
@@ -71,11 +113,17 @@ Misol — `storyboard_clone.json` (38 soniyalik video) sahnalari:
 | Vaqt | Boshlanish so'zi | Kamera | Ekranda |
 |---|---|---|---|
 | 0-11 s | "Oldingi" | `full` — yaqin plan | faqat yuz va subtitr (hook) |
-| 11-23 s | "Ovozni" | `split` — tepada grafika, pastda odam | terminal: qadamlar birma-bir yoziladi |
+| 11-23 s | "Ovozni" | `split` — tepada grafika, pastda odam | `timeline`: ovoz, harakat, lablar, subtitr yo'lakchalari birma-bir chiqadi |
 | 23-29 s | "Hammasi" | `circle` — doira avatar | sarlavha va yorliqlar |
 | 29-38 s | "Lekin" | `full` | obuna tugmasi, so'z aytilganda bosiladi |
 
-Element turlari: `name_card`, `terminal`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Element turlari: `name_card`, `terminal`, `timeline`, `ab`, `rec`, `tts`, `summary`, `pip`, `title`, `pills`, `cta`. Kamera ko'rinishlari: `full`, `split`, `circle`.
+Butun video bo'ylab turadigan elementlar storyboard'dagi `overlays` ro'yxatiga yoziladi: `steps` (qadam ko'rsatkichi),
+`pops` (otilib chiqadigan kalit so'zlar), `voice_badge` (hook belgisi).
+`punches` — muhim so'zda kameraning yuzga keskin yaqinlashishi (`split` ko'rinishida ishlamaydi).
+`sound` — tovush: grafikalar chiqqanda effektlar (whoosh, pop, tick, click) va fon musiqasi, ovoz paytida musiqa
+avtomatik pasayadi. Hammasi `tools/soundtrack.py` da kod bilan yasaladi; o'z musiqangiz uchun `"music": "fayl.mp3"`,
+o'chirish uchun `"music": false` yoki `"sfx": false`.
 `compose_video.py --preview "2,8,21"` berilgan soniyalardagi kadrlarni PNG qilib saqlaydi — tez tekshirish uchun.
 
 TTS qisqartma va inglizcha nomlarni noto'g'ri o'qiydi, shuning uchun matnda talaffuz bo'yicha yoziladi
@@ -95,7 +143,49 @@ O'rnatish tugagach (pastga qarang), butun pipeline bitta buyruq:
 `--name clone` bo'lsa `clone_script.txt` va `storyboard_clone.json` olinadi. Oraliq fayllar `build/clone/` da saqlanadi,
 tayyor qadam qayta ishlamaydi — xatodan keyin buyruqni qayta bersangiz, to'xtagan joyidan davom etadi.
 
+O'z ovozida o'qitish (OmniVoice bilan ovoz kloni; `pip install omnivoice` va 8-12 soniyalik toza namuna kerak):
+
+```bash
+.venv\Scripts\python.exe run_pipeline.py --name clone --photo photo.jpg --my-voice voice_samples/ref2.wav
+```
+
+Namuna yonida uning aniq matni turadi (`ref2.txt`). Namunani avval `tools/debreath.py` bilan nafasdan tozalang — aks holda model nafas tovushlarini ham ko'chiradi. OmniVoice so'z vaqtlarini bermaydi, shuning uchun
+`make_voice_clone.py` matnni edge-tts bilan ham o'qitib, vaqtlarni DTW orqali klon ovozga ko'chiradi.
+
 Yangi video uchun ikkita fayl yetarli: `<nom>_script.txt` (matn) va `storyboard_<nom>.json` (sahnalar).
+
+## O'z ovozingizni klonlang (3 qadam)
+
+Bepul va ochiq [OmniVoice](https://github.com/k2-fsa/OmniVoice) modeli 8-12 soniyalik yozuvdan ovozingizni klonlaydi
+va istalgan matnni shu ovozda o'qiydi (o'zbekchada ham). **Faqat o'z ovozingizni yoki rozilik bergan odamnikini klonlang.**
+
+**1-qadam. Ovoz yozing.** Telefonga 8-12 soniya gapiring: jim xonada, tabiiy ohangda. Aytgan gapingizni aynan
+matn qilib `ovozim.txt` ga yozib qo'ying. Telefon odatda `m4a` yozadi, model esa `wav` so'raydi:
+
+```bash
+ffmpeg -i yozuv.m4a -ac 1 -ar 24000 ovozim.wav
+```
+
+**2-qadam. O'rnating** (Python 3.10+):
+
+```bash
+pip install omnivoice
+```
+
+**3-qadam. Klonlang:**
+
+```bash
+python tools/clone_voice.py --ref ovozim.wav --ref-text "Yozuvda aytilgan gap." --text "Salom, bu mening klon ovozim." --out klon.wav
+```
+
+Bilib qo'ying:
+
+- Birinchi ishga tushirishda model yuklanadi (taxminan 3 GB).
+- GPU bo'lmasa ham ishlaydi, lekin sekin: 4 yadroli CPU'da 40 soniyalik ovoz 7-12 daqiqa oladi. Kompyuter kuchsiz bo'lsa,
+  OmniVoice sahifasidagi tayyor Google Colab daftaridan foydalaning (bepul GPU).
+- Ovozda nafas tovushlari ko'p chiqsa, namunani tozalang: `python tools/debreath.py ovozim.wav ovozim_toza.wav` -
+  model namunadagi nafas olish uslubini ham ko'chiradi.
+- O'zbekcha matnda oʻ va gʻ ni `ʻ` belgisi bilan yozing (`o'` emas) - talaffuz to'g'ri chiqadi.
 
 ## Ishlash tartibi (gibrid)
 
@@ -266,7 +356,7 @@ YouTube Shorts (tik format), tezroq almashinadigan rasmlar:
 .venv\Scripts\python.exe make_video.py --input photos --output shorts.mp4 --vertical --duration 2.5 --fade 0.5
 ```
 
-## Musiqa va rasm manbalari (mualliflik huquqisiz, bepul)
+## Slayd-shou uchun musiqa va rasm manbalari (mualliflik huquqisiz, bepul)
 
 - Musiqa: YouTube Audio Library, [Pixabay Music](https://pixabay.com/music/)
 - Agar o'z rasmlaringizdan foydalansangiz — mualliflik huquqi masalasi yo'q.

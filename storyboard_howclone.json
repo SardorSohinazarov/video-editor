@@ -1,0 +1,240 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "accent": "#FF7A1A",
+  "replace": {
+    "omnivoys": "OmniVoice",
+    "instol": "install",
+    "gugl": "Google",
+    "kolabda": "Colab'da"
+  },
+  "scenes": [
+    {
+      "from": "Bu",
+      "layout": "full",
+      "items": []
+    },
+    {
+      "from": "Birinchi",
+      "layout": "split",
+      "items": [
+        {
+          "type": "rec",
+          "title": "1-qadam: ovoz yozish",
+          "at": "Telefonga",
+          "seconds": 10,
+          "tips": [
+            {
+              "at": "jim",
+              "text": "jim xona"
+            },
+            {
+              "at": "tabiiy",
+              "text": "tabiiy ohang"
+            },
+            {
+              "at": "matn",
+              "text": "+ matni"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Ikkinchi",
+      "layout": "split",
+      "items": [
+        {
+          "type": "terminal",
+          "title": "2-qadam: oʻrnatish",
+          "command": "pip install omnivoice",
+          "lines": [
+            {
+              "at": "modelini",
+              "text": "model: OmniVoice"
+            },
+            {
+              "at": "Bitta",
+              "text": "bepul, ochiq kod"
+            },
+            {
+              "at": "instol",
+              "text": "oʻrnatildi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Uchinchi",
+      "layout": "split",
+      "items": [
+        {
+          "type": "tts",
+          "title": "3-qadam: klonlash",
+          "ref_at": "Yozuvingiz",
+          "text_at": "matnni",
+          "model_at": "model",
+          "out_at": "ovozingizda",
+          "text": "Salom! Bu mening\nklon ovozim."
+        }
+      ]
+    },
+    {
+      "from": "Kompyuter",
+      "layout": "circle",
+      "items": [
+        {
+          "type": "title",
+          "at": "Kompyuter",
+          "text": "Kompyuter kuchsizmi?"
+        },
+        {
+          "type": "pills",
+          "pills": [
+            {
+              "at": "bepul",
+              "text": "bepul"
+            },
+            {
+              "at": "Gugl",
+              "text": "Google Colab"
+            },
+            {
+              "at": "Kolabda",
+              "text": "GPU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "Faqat",
+      "layout": "split",
+      "items": [
+        {
+          "type": "summary",
+          "warn_at": "Faqat",
+          "warn": "Faqat oʻz ovozingizni!",
+          "lines": [
+            {
+              "text": "10 soniya ovoz + matni"
+            },
+            {
+              "text": "pip install omnivoice",
+              "mono": true
+            },
+            {
+              "text": "namuna + matn → klon.wav",
+              "mono": true
+            },
+            {
+              "at": "izohda",
+              "text": "Kod: birinchi izohda"
+            }
+          ]
+        },
+        {
+          "type": "cta",
+          "at": "Saqlab",
+          "text": "saqlab qoʻying",
+          "click_at": "qoʻying",
+          "button": "Obuna boʻlish",
+          "done": "Obuna boʻlindi"
+        }
+      ]
+    }
+  ],
+  "top": 118,
+  "overlays": [
+    {
+      "type": "voice_badge",
+      "at": "Bu",
+      "until": "Uni",
+      "hit_at": "gapirmayapman",
+      "text": "KLON OVOZ",
+      "pos": [
+        540,
+        1470
+      ]
+    },
+    {
+      "type": "steps",
+      "show_at": "Uch",
+      "steps": [
+        {
+          "at": "Birinchi"
+        },
+        {
+          "at": "Ikkinchi"
+        },
+        {
+          "at": "Uchinchi"
+        }
+      ],
+      "done_at": "Kompyuter",
+      "hide_at": "Faqat",
+      "y": 52
+    },
+    {
+      "type": "pops",
+      "items": [
+        {
+          "at": "bepul",
+          "text": "BEPUL",
+          "dur": 1.1
+        },
+        {
+          "at": "Uch",
+          "text": "3 QADAM",
+          "dur": 1.4
+        },
+        {
+          "at": "oʻn",
+          "text": "10 SONIYA",
+          "dur": 1.4,
+          "tilt": 3
+        },
+        {
+          "at": "Bitta",
+          "text": "BITTA BUYRUQ",
+          "dur": 1.5
+        },
+        {
+          "at": "Oʻzbekchada",
+          "text": "OʻZBEKCHADA HAM",
+          "dur": 1.5,
+          "tilt": 3
+        }
+      ]
+    }
+  ],
+  "sound": {
+    "sfx": true,
+    "sfx_db": -12,
+    "music": true,
+    "music_db": -20,
+    "duck_db": -8,
+    "bpm": 96
+  },
+  "punches": [
+    {
+      "at": "gapirmayapman",
+      "amount": 0.14,
+      "dur": 1.0,
+      "boom": false
+    },
+    {
+      "at": "bepul",
+      "amount": 0.1,
+      "dur": 0.8
+    },
+    {
+      "at": "Gugl",
+      "amount": 0.1,
+      "dur": 0.9
+    }
+  ]
+}
